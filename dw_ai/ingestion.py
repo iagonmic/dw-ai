@@ -1,3 +1,5 @@
+"""File-ingestion helpers for the first DW-AI release."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -47,43 +49,6 @@ def ingest_files(paths: list[Path]) -> tuple[duckdb.DuckDBPyConnection, SourceRe
             )
         )
 
-    return conn, registry
-
-
-def introspect_postgres(connection_string: str, schema: str = "public") -> tuple[duckdb.DuckDBPyConnection, SourceRegistry]:
-    """Attach PostgreSQL read-only through DuckDB and expose each base table as a local view."""
-    conn = duckdb.connect(database=":memory:")
-    safe_schema = schema.replace("'", "''")
-    safe_connection = connection_string.replace("'", "''")
-    conn.execute("INSTALL postgres")
-    conn.execute("LOAD postgres")
-    conn.execute(
-        f"ATTACH '{safe_connection}' AS pg_source (TYPE postgres, READ_ONLY, SCHEMA '{safe_schema}')"
-    )
-    rows = conn.execute(
-        """
-        SELECT table_name
-        FROM pg_source.information_schema.tables
-        WHERE table_schema = ?
-          AND table_type = 'BASE TABLE'
-        ORDER BY table_name
-        """,
-        [schema],
-    ).fetchall()
-    registry = SourceRegistry()
-    for (table_name,) in rows:
-        safe_name = sanitize_identifier(table_name)
-        conn.execute(
-            f"CREATE VIEW {quote_ident(safe_name)} AS SELECT * FROM pg_source.{quote_ident(schema)}.{quote_ident(table_name)}"
-        )
-        registry.tables.append(
-            SourceTable(
-                name=safe_name,
-                relation=safe_name,
-                original_name=f"{schema}.{table_name}",
-                source_type="postgres",
-            )
-        )
     return conn, registry
 
 

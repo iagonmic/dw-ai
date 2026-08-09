@@ -1,3 +1,5 @@
+"""Mermaid diagram renderers for generated dimensional models."""
+
 from __future__ import annotations
 
 from dw_ai.models import ModelPlan
