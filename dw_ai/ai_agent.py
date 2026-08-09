@@ -1,3 +1,10 @@
+"""Optional AI refinement for deterministic model plans.
+
+DW-AI always creates a deterministic fallback first. This module only asks an
+OpenAI-compatible provider to refine that plan, and returns the fallback if the
+provider is disabled, unavailable, or returns invalid JSON.
+"""
+
 from __future__ import annotations
 
 import json
@@ -6,6 +13,7 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
+from dw_ai.confidence import calibrate_plan_confidence
 from dw_ai.models import DatasetProfile, ModelPlan
 from dw_ai.utils import model_to_dict
 
@@ -75,11 +83,16 @@ def generate_model_plan(
     fallback: ModelPlan,
     enabled: bool = True,
     provider_config: AIProviderConfig | None = None,
+    output_language: str = "English",
 ) -> ModelPlan:
-    """Ask the selected AI provider for semantic refinement, falling back on any issue."""
+    """Ask the selected AI provider for an English semantic refinement and record the call."""
     config = provider_config or AIProviderConfig()
     api_key = config.resolved_api_key
-    if not enabled or not api_key:
+    if not enabled:
+        _mark_deterministic(fallback)
+        return fallback
+    if not api_key:
+        _mark_deterministic(fallback, "No API key was provided.", config)
         return fallback
 
     try:
@@ -94,8 +107,14 @@ def generate_model_plan(
                     "content": (
                         "You are a senior analytics engineer. Generate a Kimball dimensional model plan. "
                         "Return only JSON matching the provided schema keys. Prefer conservative joins and "
-                        "state assumptions when confidence is low. Preserve Portuguese business terms when "
-                        "the source data is in Portuguese, but use dbt model prefixes like dim_ and fct_."
+                        "state assumptions when confidence is low. Preserve source table and column identifiers "
+                        "exactly, but write ALL generated explanatory text in English, regardless of the source "
+                        "language or user-interface language. Use dbt model prefixes like dim_ and fct_. "
+                        "Independently reassess the fallback instead of copying it. Identify actual ambiguities "
+                        "explicitly; the application will calculate confidence from objective evidence. Write a dataset-specific rationale that names concrete "
+                        "source tables or columns and explains your semantic decisions. Write rationale, "
+                        "descriptions, grains, assumptions, and unresolved questions in English. Do not make "
+                        "arbitrary structural changes merely to differ from a sound fallback plan."
                     ),
                 },
                 {
@@ -103,8 +122,16 @@ def generate_model_plan(
                     "content": json.dumps(
                         {
                             "dataset_profile": _compact_profile(profile),
-                            "fallback_plan": model_to_dict(fallback),
-                            "required_keys": list(model_to_dict(fallback).keys()),
+                            "fallback_plan": _plan_payload(fallback),
+                            "output_language": "English",
+                            "required_keys": [
+                                "facts",
+                                "dimensions",
+                                "date_dimension",
+                                "assumptions",
+                                "unresolved_questions",
+                                "rationale",
+                            ],
                         },
                         default=str,
                     ),
@@ -114,13 +141,42 @@ def generate_model_plan(
         content = response.choices[0].message.content or "{}"
         ai_plan = ModelPlan.model_validate_json(content)
         if not ai_plan.facts:
+            _mark_deterministic(fallback, "The AI response did not contain any fact tables.", config)
             return fallback
-        return ai_plan
-    except (ValidationError, Exception) as exc:
-        fallback.assumptions.append(
-            f"{config.display_name} modelling was unavailable or returned invalid JSON; used deterministic plan. Detail: {exc}"
-        )
+        ai_plan.generation_method = "ai"
+        ai_plan.ai_provider = config.display_name
+        ai_plan.ai_model = getattr(response, "model", None) or config.resolved_model
+        ai_plan.ai_response_id = getattr(response, "id", None)
+        usage = getattr(response, "usage", None)
+        ai_plan.ai_prompt_tokens = getattr(usage, "prompt_tokens", None)
+        ai_plan.ai_completion_tokens = getattr(usage, "completion_tokens", None)
+        ai_plan.ai_error = None
+        return calibrate_plan_confidence(profile, ai_plan)
+    except Exception as exc:
+        _mark_deterministic(fallback, _safe_error(exc), config)
         return fallback
+
+
+def _mark_deterministic(
+    plan: ModelPlan,
+    error: str | None = None,
+    config: AIProviderConfig | None = None,
+) -> None:
+    plan.generation_method = "deterministic"
+    plan.ai_provider = config.display_name if config else None
+    plan.ai_model = config.resolved_model if config else None
+    plan.ai_response_id = None
+    plan.ai_prompt_tokens = None
+    plan.ai_completion_tokens = None
+    plan.ai_error = error
+
+
+def _safe_error(exc: Exception) -> str:
+    """Return a concise provider error without copying request data or credentials."""
+    if isinstance(exc, ValidationError):
+        return "The AI provider returned JSON that does not match the dimensional-model schema."
+    message = str(exc).strip().replace("\n", " ")
+    return message[:500] or exc.__class__.__name__
 
 
 def _build_client(config: AIProviderConfig, api_key: str):
@@ -132,9 +188,42 @@ def _build_client(config: AIProviderConfig, api_key: str):
 
 
 def _compact_profile(profile: DatasetProfile) -> dict:
-    data = model_to_dict(profile)
-    for table in data.get("tables", []):
-        table["sample_rows"] = table.get("sample_rows", [])[:5]
-        for column in table.get("columns", []):
-            column["sample_values"] = column.get("sample_values", [])[:3]
-    return data
+    """Keep semantic signals while staying below provider request-token limits."""
+    return {
+        "tables": [
+            {
+                "name": table.name,
+                "row_count": table.row_count,
+                "columns": [
+                    {
+                        "name": column.name,
+                        "data_type": column.data_type,
+                        "null_rate": column.null_rate,
+                        "distinct_count": column.distinct_count,
+                        "is_numeric": column.is_numeric,
+                        "is_temporal": column.is_temporal,
+                        "is_identifier": column.is_identifier,
+                        "is_candidate_key": column.is_candidate_key,
+                        "sample_values": column.sample_values[:2],
+                    }
+                    for column in table.columns
+                ],
+            }
+            for table in profile.tables
+        ],
+        "relationships": [model_to_dict(relationship) for relationship in profile.relationships],
+    }
+
+
+def _plan_payload(plan: ModelPlan) -> dict:
+    data = model_to_dict(plan)
+    return {
+        key: data[key]
+        for key in (
+            "facts",
+            "dimensions",
+            "date_dimension",
+            "assumptions",
+            "unresolved_questions",
+        )
+    }

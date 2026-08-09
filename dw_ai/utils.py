@@ -1,3 +1,5 @@
+"""Small naming, quoting, and serialization helpers shared across modules."""
+
 from __future__ import annotations
 
 import re

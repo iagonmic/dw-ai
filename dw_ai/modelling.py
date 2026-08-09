@@ -1,7 +1,15 @@
+"""Deterministic Kimball modelling rules.
+
+The functions in this module are the offline baseline for DW-AI. They turn a
+profiled dataset into facts, dimensions, measures, dates, assumptions, and
+questions without calling an AI provider.
+"""
+
 from __future__ import annotations
 
 from collections import defaultdict
 
+from dw_ai.confidence import calibrate_plan_confidence
 from dw_ai.models import DatasetProfile, DimensionModel, DimensionRef, FactModel, ModelPlan, TableProfile
 from dw_ai.utils import singularize
 
@@ -75,15 +83,15 @@ def deterministic_model_plan(profile: DatasetProfile) -> ModelPlan:
                 f"({rel.confidence:.0%}); review source coverage before production use."
             )
 
-    return ModelPlan(
+    plan = ModelPlan(
         facts=facts,
         dimensions=sorted(dimensions.values(), key=lambda dim: dim.name),
         date_dimension=date_dimension,
         assumptions=assumptions,
         unresolved_questions=[],
-        confidence=0.72 if profile.relationships else 0.55,
         rationale="Deterministic Kimball heuristics identified transaction-like fact tables, descriptive dimensions, measures, and date columns.",
     )
+    return calibrate_plan_confidence(profile, plan)
 
 
 def _fact_score(table: TableProfile, relation_count: int) -> int:

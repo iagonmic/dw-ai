@@ -1,3 +1,5 @@
+"""Artifact packaging for the Streamlit download button."""
+
 from __future__ import annotations
 
 from io import BytesIO

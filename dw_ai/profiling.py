@@ -1,3 +1,10 @@
+"""Dataset profiling and relationship inference.
+
+This module turns raw DuckDB tables into structured metadata: row counts,
+column statistics, identifier hints, temporal hints, and likely foreign keys.
+The modeller consumes this profile instead of querying the raw data directly.
+"""
+
 from __future__ import annotations
 
 import math
@@ -62,7 +69,6 @@ def infer_relationships(
                 continue
             # Compare id-like columns against candidate keys in other tables. The final
             # confidence still depends on value overlap, which keeps weak name matches conservative.
-            normalized = from_col.name.removesuffix("_id")
             for to_table in tables:
                 if from_table.name == to_table.name:
                     continue

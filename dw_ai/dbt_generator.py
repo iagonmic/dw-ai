@@ -1,3 +1,9 @@
+"""dbt project renderer.
+
+This module converts a model plan and source profile into plain-text dbt files:
+sources, staging views, marts, tests, docs, project config, and diagrams.
+"""
+
 from __future__ import annotations
 
 import yaml
