@@ -1,0 +1,218 @@
+# Modelo dimensional de referência: cenário de saúde (test_data/hard_healthcare)
+# Elaborado pelo autor com base nos quatro passos de Kimball e Ross (2013):
+# processo de negócio, grão, dimensões e fatos. Primeira análise em 2026-11-27,
+# antes de qualquer execução do DW-AI v0.2.0.
+#
+# Regra de casamento usada na avaliação: elementos são comparados pela tabela e
+# pela coluna de origem, nunca pelo nome gerado. Dimensão derivada (sem tabela
+# própria) casa pela tabela de origem mais a chave natural.
+
+status: fechado em 2026-12-06, revisado com o Iago
+scenario: saude
+source_folder: test_data/hard_healthcare
+business_process: [atendimento, cobranca, resultado de exame, prescricao]
+
+facts:
+  - id: atendimento
+    source_table: encounters
+    grain: uma linha por atendimento (encounter_id)
+    justification: O atendimento é o evento clínico central; cada linha é uma consulta.
+    measures:
+      - {column: length_of_stay_minutes, additivity: aditiva}
+      - {column: total_charge, additivity: aditiva}
+      - {column: patient_responsibility, additivity: aditiva}
+      - {column: payer_paid_amount, additivity: aditiva}
+    dimensions:
+      - {dimension: paciente, via: encounters.patient_id}
+      - {dimension: profissional, via: encounters.provider_id, role: atendente}
+      - {dimension: departamento, via: encounters.department_id}
+      - {dimension: diagnostico, via: encounters.primary_diagnosis_code, role: principal}
+      - {dimension: procedimento, via: encounters.primary_procedure_code, role: principal}
+    dates:
+      - {column: encounter_date, role: data_atendimento}
+    degenerate_dimensions:
+      [encounter_id, check_in_time, check_out_time, encounter_type, visit_reason, appointment_status,
+       admit_source, discharge_disposition, no_show_flag, telehealth_flag]
+
+  - id: cobranca
+    source_table: claims
+    grain: uma linha por conta enviada ao plano (claim_id)
+    justification: >
+      A cobrança é outro processo (financeiro), com datas e valores próprios.
+      Liga ao atendimento pelo encounter_id, que fica como dimensão degenerada.
+    measures:
+      - {column: billed_amount, additivity: aditiva}
+      - {column: allowed_amount, additivity: aditiva}
+      - {column: paid_amount, additivity: aditiva}
+      - {column: patient_amount, additivity: aditiva}
+      - {column: denied_amount, additivity: aditiva}
+      - {column: claim_line_count, additivity: aditiva}
+    dimensions:
+      - {dimension: paciente, via: claims.patient_id}
+      - {dimension: profissional, via: claims.provider_id, role: atendente}
+      - {dimension: departamento, via: claims.department_id}
+    dates:
+      - {column: service_date, role: data_servico}
+      - {column: claim_date, role: data_cobranca}
+      - {column: paid_date, role: data_pagamento, note: vazia em conta ainda não paga}
+    degenerate_dimensions:
+      [claim_id, claim_number, encounter_id, payer_name, plan_type, claim_status, denial_reason]
+
+  - id: resultado_exame
+    source_table: lab_results
+    grain: uma linha por resultado de exame (lab_result_id)
+    justification: O exame tem coleta, resultado e cobrança próprios.
+    measures:
+      - {column: result_value, additivity: nao_aditiva, note: unidades diferentes por exame; só compara dentro do mesmo exame}
+      - {column: charge_amount, additivity: aditiva}
+    dimensions:
+      - {dimension: paciente, via: lab_results.patient_id}
+      - {dimension: profissional, via: lab_results.ordering_provider_id, role: solicitante}
+      - {dimension: departamento, via: lab_results.department_id}
+      - {dimension: procedimento, via: lab_results.procedure_code}
+    dates:
+      - {column: specimen_collected_date, role: data_coleta}
+      - {column: result_date, role: data_resultado}
+    degenerate_dimensions:
+      [lab_result_id, encounter_id, lab_test_name, loinc_code, result_unit, abnormal_flag, result_status, performing_lab]
+    not_measures:
+      - {column: reference_low, reason: limite da faixa de referência, atributo do exame}
+      - {column: reference_high, reason: limite da faixa de referência, atributo do exame}
+
+  - id: prescricao
+    source_table: medication_orders
+    grain: uma linha por prescrição de medicamento (med_order_id)
+    justification: A prescrição é um evento próprio, com quantidade, renovações e custo.
+    measures:
+      - {column: quantity_ordered, additivity: aditiva}
+      - {column: refills, additivity: aditiva}
+      - {column: estimated_cost, additivity: aditiva}
+    dimensions:
+      - {dimension: paciente, via: medication_orders.patient_id}
+      - {dimension: profissional, via: medication_orders.ordering_provider_id, role: prescritor}
+      - {dimension: medicamento, via: medication_orders.medication_code}
+    dates:
+      - {column: order_date, role: data_prescricao}
+      - {column: start_date, role: data_inicio}
+      - {column: end_date, role: data_fim}
+    degenerate_dimensions:
+      [med_order_id, encounter_id, dose, dose_unit, route, frequency, order_status, pharmacy_name]
+    not_measures:
+      - {column: dose, reason: posologia (500 mg, 0,5 mg), atributo da prescrição; unidades diferentes}
+
+dimensions:
+  - id: paciente
+    source_table: patients
+    natural_key: patient_id
+    justification: Quem é atendido. Plano e médico de referência ficam como atributos.
+    not_measures:
+      - {column: risk_score, reason: retrato do risco do paciente hoje, atributo}
+      - {column: chronic_condition_count, reason: retrato do paciente, atributo}
+  - id: profissional
+    source_table: providers
+    natural_key: provider_id
+    justification: >
+      Quem atende, solicita o exame ou prescreve. Uma dimensão só, em papéis
+      diferentes (role-playing), como a data.
+    not_measures:
+      - {column: npi, reason: número de registro, é um identificador}
+  - id: departamento
+    source_table: departments
+    natural_key: department_id
+    justification: Onde o serviço acontece.
+    not_measures:
+      - {column: floor, reason: andar do prédio, atributo}
+  - id: diagnostico
+    source_table: diagnoses
+    natural_key: diagnosis_code
+    justification: >
+      Os dados só trazem o diagnóstico principal de cada atendimento, então é uma
+      dimensão comum, sem tabela ponte.
+    not_measures: []
+  - id: procedimento
+    source_table: procedures
+    natural_key: procedure_code
+    justification: Procedimento principal do atendimento e o procedimento do exame.
+    not_measures:
+      - {column: default_duration_minutes, reason: duração padrão de cadastro, atributo}
+  - id: medicamento
+    source_table: medication_orders
+    derived: true
+    natural_key: medication_code
+    columns: [medication_code, medication_name, therapeutic_class]
+    justification: >
+      Não existe tabela de medicamentos, mas código, nome e classe se repetem nas
+      prescrições (Metformin aparece duas vezes). Vira uma dimensão derivada.
+
+date_dimension:
+  required: true
+  justification: >
+    Uma única dimensão de data em 11 papéis: atendimento; serviço, cobrança e
+    pagamento; coleta e resultado; prescrição, início e fim.
+
+relationships:
+  - {from: encounters.patient_id, to: patients.patient_id}
+  - {from: encounters.provider_id, to: providers.provider_id}
+  - {from: encounters.department_id, to: departments.department_id}
+  - {from: encounters.primary_diagnosis_code, to: diagnoses.diagnosis_code}
+  - {from: encounters.primary_procedure_code, to: procedures.procedure_code}
+  - {from: claims.encounter_id, to: encounters.encounter_id}
+  - {from: claims.patient_id, to: patients.patient_id}
+  - {from: claims.provider_id, to: providers.provider_id}
+  - {from: claims.department_id, to: departments.department_id}
+  - {from: lab_results.encounter_id, to: encounters.encounter_id}
+  - {from: lab_results.patient_id, to: patients.patient_id}
+  - {from: lab_results.ordering_provider_id, to: providers.provider_id}
+  - {from: lab_results.department_id, to: departments.department_id}
+  - {from: lab_results.procedure_code, to: procedures.procedure_code}
+  - {from: medication_orders.encounter_id, to: encounters.encounter_id}
+  - {from: medication_orders.patient_id, to: patients.patient_id}
+  - {from: medication_orders.ordering_provider_id, to: providers.provider_id}
+  - {from: patients.primary_provider_id, to: providers.provider_id}
+  - {from: providers.department_id, to: departments.department_id}
+
+decisions:
+  - date: 2026-11-27
+    status: fechada em 2026-12-06
+    question: quantos fatos?
+    choice: quatro (atendimento, cobrança, exame, prescrição)
+    why: cada um é um processo com grão, datas e valores próprios
+  - date: 2026-11-27
+    status: fechada em 2026-12-06
+    question: diagnóstico e procedimento precisam de ponte?
+    choice: não; dimensões comuns
+    why: os dados só trazem o principal de cada atendimento
+  - date: 2026-11-27
+    status: fechada em 2026-12-06
+    question: valores financeiros no atendimento e na cobrança
+    choice: medidas nos dois fatos, cada um no seu grão
+    why: nascem nos dois processos; a cobrança inclui o exame (E002, 240 + 75 = 315), então os dois não se somam entre si
+  - date: 2026-11-27
+    status: fechada em 2026-12-06
+    question: resultado do exame (result_value)
+    choice: medida não aditiva, só comparável dentro do mesmo exame
+    why: mistura unidades (% e mg/dL)
+  - date: 2026-11-27
+    status: fechada em 2026-12-06
+    question: dose do medicamento
+    choice: atributo degenerado, não medida
+    why: é posologia, com unidades diferentes; o que se soma é quantity_ordered
+  - date: 2026-11-27
+    status: fechada em 2026-12-06
+    question: medicamento sem tabela própria
+    choice: dimensão derivada das prescrições (código, nome, classe)
+    why: é uma entidade clara que se repete; deixar degenerada perderia a análise por classe terapêutica
+  - date: 2026-11-27
+    status: fechada em 2026-12-06
+    question: cobrança, exame e prescrição ligam ao atendimento como?
+    choice: encounter_id como dimensão degenerada (drill-across), sem fato ligado a fato
+    why: Kimball não liga fato a fato; o identificador comum permite cruzar os processos
+  - date: 2026-12-06
+    question: revisão conjunta das sete propostas de 2026-11-27
+    choice: as sete mantidas, inclusive a dimensão medicamento derivada das prescrições
+    why: >
+      critério fixado com o Iago: o gabarito é o que um DW real teria pelo Kimball, não o que
+      o DW-AI alcança; o medicamento se repete e tem nome e classe próprios. Dados conferidos:
+      os 19 relacionamentos apontam para chave única sem órfãos; paciente e profissional de
+      conta, exame e receita batem com a consulta nas 21 linhas; a conta é consulta mais exame
+      em 5 de 6 casos (E001: exame não cobrado)

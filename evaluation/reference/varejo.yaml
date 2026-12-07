@@ -1,0 +1,170 @@
+# Modelo dimensional de referência: cenário de varejo (test_data/easy_retail)
+# Elaborado pelo autor com base nos quatro passos de Kimball e Ross (2013):
+# processo de negócio, grão, dimensões e fatos. Primeira análise em 2026-11-26, antes
+# de qualquer execução do DW-AI v0.2.0, para não reproduzir a saída da ferramenta.
+# Revisado e fechado em 2026-12-01, ainda antes de qualquer execução.
+# Decisão 2 reaberta e fechada de novo em 2026-12-06: o gabarito é o que um DW real teria
+# pelo Kimball, não o que o DW-AI alcança (dimensão derivada casa pela tabela de origem
+# mais as colunas de origem).
+#
+# Regra de casamento usada na avaliação: elementos são comparados pela tabela e
+# pela coluna de origem, nunca pelo nome gerado (fct_orders = fact_order).
+
+status: fechado em 2026-12-06 (decisão 2 revista), após revisão conjunta com o Iago
+scenario: varejo
+source_folder: test_data/easy_retail
+business_process: venda
+
+facts:
+  - id: venda_item
+    source_table: order_items
+    grain: uma linha por item de pedido (order_item_id)
+    justification: >
+      Grão mais fino disponível, recomendado por Kimball. Permite analisar
+      produto, quantidade, desconto e devolução por linha.
+    measures:
+      - {column: quantity, additivity: aditiva}
+      - {column: line_discount, additivity: aditiva}
+      - {column: line_tax, additivity: aditiva}
+      - {column: line_total, additivity: aditiva}
+      - {column: unit_price, additivity: nao_aditiva}
+      - {column: unit_cost, additivity: nao_aditiva}
+    dimensions:
+      - {dimension: produto, via: order_items.product_id}
+      - {dimension: cliente, via: orders.customer_id, inherited_from: orders}
+      - {dimension: loja, via: orders.store_id, inherited_from: orders}
+      - {dimension: funcionario, via: orders.employee_id, inherited_from: orders}
+      - {dimension: promocao, via: orders.coupon_code, inherited_from: orders}
+      - {dimension: perfil_pedido, via: [orders.order_status, orders.payment_method, orders.currency], inherited_from: orders}
+      - {dimension: perfil_item, via: [order_items.fulfillment_status, order_items.returned_flag, order_items.return_reason]}
+    dates:
+      - {column: orders.order_date, role: data_pedido, inherited_from: orders}
+      - {column: ship_date, role: data_envio}
+      - {column: delivery_date, role: data_entrega}
+    degenerate_dimensions: [order_id]
+    not_measures:
+      - {column: line_number, reason: posição do item no pedido, atributo descritivo}
+
+  - id: pedido
+    source_table: orders
+    grain: uma linha por pedido (order_id)
+    justification: >
+      O frete (shipping_amount) só existe no cabeçalho e não há regra de rateio
+      nos dados; Kimball aceita manter um fato no grão do cabeçalho nesse caso.
+    measures:
+      - {column: gross_amount, additivity: aditiva}
+      - {column: discount_amount, additivity: aditiva}
+      - {column: tax_amount, additivity: aditiva}
+      - {column: shipping_amount, additivity: aditiva}
+      - {column: net_amount, additivity: aditiva}
+    dimensions:
+      - {dimension: cliente, via: orders.customer_id}
+      - {dimension: loja, via: orders.store_id}
+      - {dimension: funcionario, via: orders.employee_id}
+      - {dimension: promocao, via: orders.coupon_code}
+      - {dimension: perfil_pedido, via: [orders.order_status, orders.payment_method, orders.currency]}
+    dates:
+      - {column: order_date, role: data_pedido}
+    degenerate_dimensions:
+      [order_number, delivery_city, delivery_state]
+    not_measures:
+      - {column: created_at, reason: auditoria do sistema, não é data de negócio}
+      - {column: updated_at, reason: auditoria do sistema, não é data de negócio}
+
+dimensions:
+  - id: cliente
+    source_table: customers
+    natural_key: customer_id
+    justification: Quem compra; cidade e estado ficam na própria dimensão (sem snowflake).
+    not_measures:
+      - {column: birth_year, reason: atributo do cliente}
+      - {column: credit_limit, reason: atributo cadastral, não é evento de venda}
+  - id: produto
+    source_table: products
+    natural_key: product_id
+    justification: O que é vendido; fornecedor fica como atributo.
+    not_measures:
+      - {column: unit_cost, reason: custo de cadastro; o custo da venda está no item}
+      - {column: list_price, reason: preço de tabela, atributo}
+      - {column: standard_margin, reason: atributo}
+      - {column: weight_kg, reason: atributo físico}
+      - {column: warranty_months, reason: atributo}
+  - id: loja
+    source_table: stores
+    natural_key: store_id
+    justification: Onde a venda acontece (inclui o canal online).
+    not_measures:
+      - {column: square_meters, reason: atributo da loja}
+  - id: funcionario
+    source_table: employees
+    natural_key: employee_id
+    justification: Quem vendeu; manager_id e store_id ficam como atributos.
+    not_measures: []
+  - id: promocao
+    source_table: orders
+    derived: true
+    natural_key: coupon_code
+    columns: [coupon_code]
+    justification: >
+      Kimball (cap. 3) usa a dimensão promoção no varejo, com uma linha "sem promoção"
+      para pedido sem cupom. Os dados só trazem o código (6 cupons), mas é onde
+      tipo, desconto e vigência do cupom morariam num DW real.
+  - id: perfil_pedido
+    source_table: orders
+    derived: true
+    kind: junk
+    columns: [order_status, payment_method, currency]
+    justification: >
+      Junk dimension (Kimball, cap. 6): junta indicadores soltos de baixa cardinalidade
+      do pedido (3 status, 3 formas de pagamento, 1 moeda) numa tabela de combinações,
+      em vez de deixá-los soltos no fato.
+  - id: perfil_item
+    source_table: order_items
+    derived: true
+    kind: junk
+    columns: [fulfillment_status, returned_flag, return_reason]
+    justification: Junk dimension dos indicadores do item (situação da entrega e devolução).
+
+date_dimension:
+  required: true
+  justification: Pedido, envio e entrega usam a mesma dimensão de data em papéis diferentes (role-playing).
+
+relationships:
+  - {from: orders.customer_id, to: customers.customer_id}
+  - {from: orders.store_id, to: stores.store_id}
+  - {from: orders.employee_id, to: employees.employee_id}
+  - {from: order_items.order_id, to: orders.order_id}
+  - {from: order_items.product_id, to: products.product_id}
+  - {from: employees.store_id, to: stores.store_id}
+  - {from: employees.manager_id, to: employees.employee_id}
+
+decisions:
+  - date: 2026-11-26
+    question: um fato ou dois?
+    choice: dois fatos (item e pedido)
+    why: frete só no cabeçalho, sem regra de rateio
+  - date: 2026-11-26
+    question: status, pagamento, moeda, cupom e devolução
+    choice: dimensões degeneradas no fato
+    why: mais simples; junk dimension é opção de livro que o DW-AI não gera
+  - date: 2026-11-26
+    question: preço e custo unitário são medidas?
+    choice: sim, marcados como não aditivos
+    why: leitura mais comum na prática; o artigo comenta que não se somam
+  - date: 2026-12-01
+    question: revisão conjunta das três escolhas acima
+    choice: mantidas as três (dois fatos; degeneradas; unitários não aditivos)
+    why: >
+      conferência nos dados: bruto, desconto e imposto do pedido são a soma dos
+      itens (exceto o pedido 1008, erro de R$ 1,00 no dado de teste); só o frete é
+      exclusivo do cabeçalho, o que sustenta o segundo fato
+  - date: 2026-12-06
+    question: revisão da decisão 2 (status, pagamento, moeda, cupom e devolução)
+    choice: >
+      cupom vira a dimensão promoção; status, pagamento e moeda viram a junk dimension
+      perfil_pedido; entrega e devolução do item viram a junk dimension perfil_item;
+      ficam degenerados só order_id, order_number e a cidade e o estado de entrega
+    why: >
+      critério fixado com o Iago: o gabarito é o que um DW real teria pelo Kimball, não o
+      que o DW-AI alcança. A justificativa antiga ("o DW-AI não gera") enviesava o gabarito.
+      Substitui: 2026-11-26 e 2026-12-01 (só a decisão 2)

@@ -1,0 +1,139 @@
+# Modelo dimensional de referência: cenário universitário (test_data/medium_university)
+# Elaborado pelo autor com base nos quatro passos de Kimball e Ross (2013):
+# processo de negócio, grão, dimensões e fatos. Primeira análise em 2026-11-27, antes
+# de qualquer execução do DW-AI v0.2.0, para não reproduzir a saída da ferramenta.
+#
+# Regra de casamento usada na avaliação: elementos são comparados pela tabela e
+# pela coluna de origem, nunca pelo nome gerado.
+
+status: fechado em 2026-12-06, revisado com o Iago (decisão 1 revista no mesmo dia)
+scenario: universidade
+source_folder: test_data/medium_university
+business_process: matricula em disciplina
+
+facts:
+  - id: matricula
+    source_table: enrollments
+    grain: uma linha por matrícula de um aluno numa disciplina num período (enrollment_id)
+    justification: >
+      Só enrollments registra um acontecimento. Não há cabeçalho com valor próprio,
+      então um fato só, no grão da matrícula.
+    measures:
+      - {column: hours_attempted, additivity: aditiva}
+      - {column: final_grade, additivity: nao_aditiva, note: vazia em matrícula trancada, cancelada ou em curso}
+      - {column: attendance_percentage, additivity: nao_aditiva, note: percentual; usa-se a média}
+    dimensions:
+      - {dimension: aluno, via: enrollments.student_id}
+      - {dimension: disciplina, via: enrollments.course_component_id}
+      - {dimension: professor, via: enrollments.instructor_id}
+      - {dimension: periodo_letivo, via: [enrollments.year, enrollments.term]}
+    dates:
+      - {column: enrollment_date, role: data_matricula}
+      - {column: completion_date, role: data_conclusao, note: vazia enquanto a matrícula não termina}
+    degenerate_dimensions:
+      [enrollment_id, enrollment_status, class_section, campus, delivery_mode, failed_for_absence]
+    not_measures:
+      - {column: year, reason: ano letivo, vai para a dimensão período letivo}
+      - {column: term, reason: período letivo, vai para a dimensão período letivo}
+
+dimensions:
+  - id: aluno
+    source_table: students
+    natural_key: student_id
+    justification: >
+      Quem se matricula. O curso do aluno (nome, escola, turno), que vem de
+      program_courses pelo course_id, fica como atributo do próprio aluno.
+    not_measures:
+      - {column: entry_year, reason: ano de ingresso, atributo}
+      - {column: entry_term, reason: período de ingresso, atributo}
+      - {column: gpa, reason: média acumulada, retrato do aluno e não evento da matrícula}
+      - {column: completed_hours, reason: retrato do histórico, atributo}
+      - {column: pending_hours, reason: retrato do histórico, atributo}
+      - {column: household_members, reason: dado socioeconômico, atributo}
+      - {column: birth_year, reason: atributo do aluno}
+  - id: disciplina
+    source_table: course_components
+    natural_key: course_component_id
+    justification: O que é cursado; departamento e centro ficam dentro da dimensão (sem snowflake).
+    not_measures:
+      - {column: lecture_hours, reason: carga horária de cadastro}
+      - {column: lab_hours, reason: carga horária de cadastro}
+      - {column: total_hours, reason: carga horária de cadastro; o cursado está em hours_attempted}
+      - {column: online_hours, reason: carga horária de cadastro}
+      - {column: lecture_credits, reason: crédito de cadastro}
+      - {column: lab_credits, reason: crédito de cadastro}
+      - {column: internship_credits, reason: crédito de cadastro}
+      - {column: max_enrollments, reason: limite de vagas, atributo}
+  - id: periodo_letivo
+    source_table: enrollments
+    derived: true
+    natural_key: [year, term]
+    columns: [year, term]
+    justification: >
+      Kimball (cap. 13, educação) usa uma dimensão de período letivo para comparar
+      semestres (2026.1, 2026.2). Não há tabela de períodos; num DW real ela teria
+      início, fim e calendário do semestre.
+  - id: professor
+    source_table: instructors
+    natural_key: instructor_id
+    justification: Quem ministra a disciplina naquela matrícula.
+    not_measures:
+      - {column: hire_year, reason: ano de admissão, atributo}
+      - {column: termination_year, reason: ano de desligamento, atributo}
+
+out_of_model:
+  - table: program_courses
+    reason: >
+      Grade curricular: diz qual disciplina pertence a qual curso, e uma disciplina
+      pode estar em mais de um curso (a 1001 está em Computer Science e em
+      Information Systems). Descreve o planejamento do curso, não a matrícula.
+      Os atributos do curso entram na dimensão aluno. Se a ferramenta fizer dela
+      fato ou dimensão, conta como erro.
+    not_measures:
+      - {column: total_program_hours, reason: carga do curso, atributo}
+      - {column: module_hours, reason: carga do módulo, atributo}
+      - {column: module_sequence, reason: ordem do módulo}
+
+date_dimension:
+  required: true
+  justification: Matrícula e conclusão usam a mesma dimensão de data em papéis diferentes (role-playing), cada papel uma vez só.
+
+relationships:
+  - {from: enrollments.student_id, to: students.student_id}
+  - {from: enrollments.course_component_id, to: course_components.course_component_id}
+  - {from: enrollments.instructor_id, to: instructors.instructor_id}
+  - {from: program_courses.course_component_id, to: course_components.course_component_id}
+  - {from: program_courses.coordinator_instructor_id, to: instructors.instructor_id}
+
+structural_checks:
+  - Cada papel de data liga o fato à dimensão de data uma vez só (a v1 gerou a ligação duplicada em duas execuções com IA).
+  - Os dois papéis de data têm ligação (o gerador da v0.1.0 só liga a primeira data do fato; completion_date fica sem ligação).
+  - Nenhuma junção por coluna que se repete do lado de destino (students.course_id e students.program_structure_id em program_courses duplicam o aluno).
+
+decisions:
+  - date: 2026-11-27
+    question: ano e período da matrícula
+    choice: dimensões degeneradas no fato, marcadas como não medidas (substituída em 2026-12-06)
+    why: coerente com o varejo; uma dimensão de período não vem de tabela nenhuma e a ferramenta nunca a geraria
+  - date: 2026-11-27
+    question: grade curricular (program_courses)
+    choice: curso como atributo do aluno; a grade fica fora do modelo da matrícula
+    why: a grade descreve outro processo (planejamento do curso) e não diz em que curso a matrícula aconteceu (4 das 10 matrículas são de disciplina fora da grade do aluno)
+  - date: 2026-11-27
+    question: nota e frequência
+    choice: medidas não aditivas
+    why: mesma lógica do preço unitário no varejo; somar notas não faz sentido, usa-se a média
+  - date: 2026-12-06
+    question: ligações do aluno com a grade (students.course_id e students.program_structure_id para program_courses)
+    choice: fora do gabarito; ficam cinco relacionamentos
+    why: do lado da grade as duas colunas se repetem (o curso 10 tem duas linhas), então não são chave estrangeira; juntar por elas duplica o aluno
+  - date: 2026-12-06
+    question: revisão conjunta das decisões de 2026-11-27
+    choice: grade fora com curso no aluno e nota e frequência não aditivas mantidas; ano e período revistos (entrada abaixo)
+    why: a revisão confirmou nos dados; 4 das 10 matrículas são de disciplina fora da grade do aluno
+  - date: 2026-12-06
+    question: revisão da decisão 1 (ano e período da matrícula)
+    choice: dimensão período letivo, derivada das matrículas (year, term)
+    why: >
+      critério fixado com o Iago: o gabarito é o que um DW real teria pelo Kimball (cap. 13),
+      não o que o DW-AI alcança. Substitui: 2026-11-27 (só a decisão de ano e período)
