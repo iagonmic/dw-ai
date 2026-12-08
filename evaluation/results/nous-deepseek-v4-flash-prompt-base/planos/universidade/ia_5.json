@@ -1,0 +1,194 @@
+{
+  "facts": [
+    {
+      "name": "fct_enrollment",
+      "source_table": "enrollments",
+      "grain": "One row per enrollment source record.",
+      "measures": [
+        "final_grade",
+        "attendance_percentage",
+        "hours_attempted"
+      ],
+      "measure_additivity": {
+        "final_grade": "non_additive",
+        "attendance_percentage": "non_additive",
+        "hours_attempted": "additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [
+        {
+          "dimension": "dim_student",
+          "source_column": "student_id",
+          "dimension_key": "student_id"
+        },
+        {
+          "dimension": "dim_course_component",
+          "source_column": "course_component_id",
+          "dimension_key": "course_component_id"
+        },
+        {
+          "dimension": "dim_instructor",
+          "source_column": "instructor_id",
+          "dimension_key": "instructor_id"
+        }
+      ],
+      "date_columns": [
+        "enrollment_date",
+        "completion_date"
+      ],
+      "description": "Fact table generated from source table enrollments."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_course_component",
+      "source_table": "course_components",
+      "natural_key": "course_component_id",
+      "surrogate_key": "course_component_key",
+      "columns": [
+        "component_detail_id",
+        "component_code",
+        "component_name",
+        "lecture_hours",
+        "lab_hours",
+        "total_hours",
+        "lecture_credits",
+        "lab_credits",
+        "internship_credits",
+        "online_hours",
+        "department_code",
+        "component_level",
+        "academic_unit",
+        "department_name",
+        "center_code",
+        "center_name",
+        "max_enrollments",
+        "component_type",
+        "exclude_from_evaluation",
+        "active"
+      ],
+      "description": "Dimension generated from source table course_components."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension generated from temporal columns detected in fact tables."
+    },
+    {
+      "name": "dim_instructor",
+      "source_table": "instructors",
+      "natural_key": "instructor_id",
+      "surrogate_key": "instructor_key",
+      "columns": [
+        "person_number",
+        "gender",
+        "employment_type",
+        "department_code",
+        "department_name",
+        "center_code",
+        "center_name",
+        "employment_status",
+        "job_title",
+        "hire_year",
+        "termination_year",
+        "degree_level",
+        "workload",
+        "email"
+      ],
+      "description": "Dimension generated from source table instructors."
+    },
+    {
+      "name": "dim_program_cours",
+      "source_table": "program_courses",
+      "natural_key": null,
+      "surrogate_key": "program_cours_key",
+      "columns": [
+        "course_id",
+        "course_name",
+        "school_name",
+        "campus",
+        "course_active",
+        "knowledge_area_id",
+        "program_structure_id",
+        "external_code",
+        "shift",
+        "term",
+        "program_structure_active",
+        "total_program_hours",
+        "module_id",
+        "module_code",
+        "module_name",
+        "module_hours",
+        "module_sequence",
+        "course_component_id",
+        "component_code",
+        "coordinator_instructor_id"
+      ],
+      "description": "Dimension generated from source table program_courses."
+    },
+    {
+      "name": "dim_student",
+      "source_table": "students",
+      "natural_key": "student_id",
+      "surrogate_key": "student_key",
+      "columns": [
+        "student_number",
+        "first_name",
+        "last_name",
+        "gender",
+        "marital_status",
+        "declared_race",
+        "student_level",
+        "course_id",
+        "curriculum_id",
+        "program_structure_id",
+        "entry_year",
+        "entry_term",
+        "student_status",
+        "admission_type",
+        "household_members",
+        "completed_hours",
+        "pending_hours",
+        "gpa",
+        "birth_year",
+        "income_band",
+        "home_state",
+        "origin_country"
+      ],
+      "description": "Dimension generated from source table students."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "This model was generated from schema, profiling statistics, and bounded samples.",
+    "Review grains, measures, and relationship tests before using the dbt project in production."
+  ],
+  "unresolved_questions": [],
+  "confidence": 0.91,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.55,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 1.0
+  },
+  "rationale": "Deterministic Kimball heuristics identified transaction-like fact tables, descriptive dimensions, measures, and date columns.",
+  "generation_method": "deterministic",
+  "ai_provider": "Groq",
+  "ai_model": "openai/gpt-oss-120b",
+  "ai_response_id": null,
+  "ai_prompt_tokens": null,
+  "ai_completion_tokens": null,
+  "ai_error": "The AI provider returned JSON that does not match the dimensional-model schema."
+}

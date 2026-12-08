@@ -11,6 +11,7 @@ from collections import defaultdict
 
 from dw_ai.confidence import calibrate_plan_confidence
 from dw_ai.models import DatasetProfile, DimensionModel, DimensionRef, FactModel, ModelPlan, TableProfile
+from dw_ai.profiling import is_period_name
 from dw_ai.utils import singularize
 
 
@@ -129,12 +130,18 @@ def _fact_score(table: TableProfile, relation_count: int) -> int:
 
 
 def _measure_count(table: TableProfile) -> int:
-    return len([col for col in table.columns if col.is_numeric and not col.is_identifier])
+    return len(
+        [col for col in table.columns if col.is_numeric and not col.is_identifier and not is_period_name(col.name)]
+    )
 
 
 def _fact_from_table(table: TableProfile, profile: DatasetProfile) -> FactModel:
     """Translate one source table into a fact model proposal."""
-    measures = [col.name for col in table.columns if col.is_numeric and not col.is_identifier]
+    measures = [
+        col.name
+        for col in table.columns
+        if col.is_numeric and not col.is_identifier and not col.is_temporal and not is_period_name(col.name)
+    ]
     date_columns = [col.name for col in table.columns if col.is_temporal]
     related_fk_columns = {rel.from_column for rel in profile.relationships if rel.from_table == table.name}
     degenerate_dimensions = [
@@ -147,10 +154,33 @@ def _fact_from_table(table: TableProfile, profile: DatasetProfile) -> FactModel:
         source_table=table.name,
         grain=f"One row per {singularize(table.name)} source record.",
         measures=measures,
+        measure_additivity={measure: measure_additivity(measure) for measure in measures},
         degenerate_dimensions=degenerate_dimensions,
         date_columns=date_columns,
         description=f"Fact table generated from source table {table.name}.",
     )
+
+
+NON_ADDITIVE_TOKENS = {
+    "unit", "price", "rate", "ratio", "percent", "percentage", "pct", "avg", "average", "mean",
+    "grade", "score", "gpa", "value", "margin", "preco", "preço", "taxa", "media", "média", "nota",
+}
+SEMI_ADDITIVE_TOKENS = {"balance", "inventory", "stock", "saldo", "estoque", "headcount"}
+
+
+def measure_additivity(column_name: str) -> str:
+    """Kimball additivity guess from the column name (v0.2.0).
+
+    Unit prices, rates, percentages, grades and lab values must not be summed;
+    balances and stock levels are summed across dimensions but not across time.
+    Everything else (amounts, quantities, counts, durations) is additive.
+    """
+    tokens = set(column_name.lower().split("_"))
+    if tokens & SEMI_ADDITIVE_TOKENS:
+        return "semi_additive"
+    if tokens & NON_ADDITIVE_TOKENS:
+        return "non_additive"
+    return "additive"
 
 
 def _dimension_from_table(table: TableProfile) -> DimensionModel:

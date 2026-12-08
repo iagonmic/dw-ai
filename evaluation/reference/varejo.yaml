@@ -43,7 +43,7 @@ facts:
       - {column: delivery_date, role: data_entrega}
     degenerate_dimensions: [order_id]
     not_measures:
-      - {column: line_number, reason: posição do item no pedido, atributo descritivo}
+      - {column: line_number, reason: "posição do item no pedido, atributo descritivo"}
 
   - id: pedido
     source_table: orders
@@ -68,8 +68,8 @@ facts:
     degenerate_dimensions:
       [order_number, delivery_city, delivery_state]
     not_measures:
-      - {column: created_at, reason: auditoria do sistema, não é data de negócio}
-      - {column: updated_at, reason: auditoria do sistema, não é data de negócio}
+      - {column: created_at, reason: "auditoria do sistema, não é data de negócio"}
+      - {column: updated_at, reason: "auditoria do sistema, não é data de negócio"}
 
 dimensions:
   - id: cliente
@@ -77,24 +77,24 @@ dimensions:
     natural_key: customer_id
     justification: Quem compra; cidade e estado ficam na própria dimensão (sem snowflake).
     not_measures:
-      - {column: birth_year, reason: atributo do cliente}
-      - {column: credit_limit, reason: atributo cadastral, não é evento de venda}
+      - {column: birth_year, reason: "atributo do cliente"}
+      - {column: credit_limit, reason: "atributo cadastral, não é evento de venda"}
   - id: produto
     source_table: products
     natural_key: product_id
     justification: O que é vendido; fornecedor fica como atributo.
     not_measures:
-      - {column: unit_cost, reason: custo de cadastro; o custo da venda está no item}
-      - {column: list_price, reason: preço de tabela, atributo}
-      - {column: standard_margin, reason: atributo}
-      - {column: weight_kg, reason: atributo físico}
-      - {column: warranty_months, reason: atributo}
+      - {column: unit_cost, reason: "custo de cadastro; o custo da venda está no item"}
+      - {column: list_price, reason: "preço de tabela, atributo"}
+      - {column: standard_margin, reason: "atributo"}
+      - {column: weight_kg, reason: "atributo físico"}
+      - {column: warranty_months, reason: "atributo"}
   - id: loja
     source_table: stores
     natural_key: store_id
     justification: Onde a venda acontece (inclui o canal online).
     not_measures:
-      - {column: square_meters, reason: atributo da loja}
+      - {column: square_meters, reason: "atributo da loja"}
   - id: funcionario
     source_table: employees
     natural_key: employee_id

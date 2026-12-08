@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 from dw_ai.ingestion import ingest_files
-from dw_ai.profiling import profile_duckdb
+from dw_ai.profiling import is_period_name, profile_duckdb
 
 
 def test_ingests_csv_tsv_json_parquet_xlsx_and_profiles(tmp_path: Path) -> None:
@@ -103,8 +103,9 @@ def test_profiles_portuguese_academic_identifiers_and_temporal_columns(tmp_path:
 
     assert discentes_id.is_candidate_key
     assert disciplina_id.is_candidate_key
-    assert ano.is_temporal
-    assert periodo.is_temporal
+    # v0.2.0: "2025" and "1" are period attributes, not dates (casting them broke dbt).
+    assert not ano.is_temporal and is_period_name("ano")
+    assert not periodo.is_temporal and is_period_name("periodo")
     assert any(
         rel.from_table == "matriculas"
         and rel.from_column == "id_discente"

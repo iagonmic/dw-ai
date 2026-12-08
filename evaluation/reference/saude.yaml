@@ -54,7 +54,7 @@ facts:
     dates:
       - {column: service_date, role: data_servico}
       - {column: claim_date, role: data_cobranca}
-      - {column: paid_date, role: data_pagamento, note: vazia em conta ainda não paga}
+      - {column: paid_date, role: data_pagamento, note: "vazia em conta ainda não paga"}
     degenerate_dimensions:
       [claim_id, claim_number, encounter_id, payer_name, plan_type, claim_status, denial_reason]
 
@@ -63,7 +63,7 @@ facts:
     grain: uma linha por resultado de exame (lab_result_id)
     justification: O exame tem coleta, resultado e cobrança próprios.
     measures:
-      - {column: result_value, additivity: nao_aditiva, note: unidades diferentes por exame; só compara dentro do mesmo exame}
+      - {column: result_value, additivity: nao_aditiva, note: "unidades diferentes por exame; só compara dentro do mesmo exame"}
       - {column: charge_amount, additivity: aditiva}
     dimensions:
       - {dimension: paciente, via: lab_results.patient_id}
@@ -76,8 +76,8 @@ facts:
     degenerate_dimensions:
       [lab_result_id, encounter_id, lab_test_name, loinc_code, result_unit, abnormal_flag, result_status, performing_lab]
     not_measures:
-      - {column: reference_low, reason: limite da faixa de referência, atributo do exame}
-      - {column: reference_high, reason: limite da faixa de referência, atributo do exame}
+      - {column: reference_low, reason: "limite da faixa de referência, atributo do exame"}
+      - {column: reference_high, reason: "limite da faixa de referência, atributo do exame"}
 
   - id: prescricao
     source_table: medication_orders
@@ -98,7 +98,7 @@ facts:
     degenerate_dimensions:
       [med_order_id, encounter_id, dose, dose_unit, route, frequency, order_status, pharmacy_name]
     not_measures:
-      - {column: dose, reason: posologia (500 mg, 0,5 mg), atributo da prescrição; unidades diferentes}
+      - {column: dose, reason: "posologia (500 mg, 0,5 mg), atributo da prescrição; unidades diferentes"}
 
 dimensions:
   - id: paciente
@@ -106,8 +106,8 @@ dimensions:
     natural_key: patient_id
     justification: Quem é atendido. Plano e médico de referência ficam como atributos.
     not_measures:
-      - {column: risk_score, reason: retrato do risco do paciente hoje, atributo}
-      - {column: chronic_condition_count, reason: retrato do paciente, atributo}
+      - {column: risk_score, reason: "retrato do risco do paciente hoje, atributo"}
+      - {column: chronic_condition_count, reason: "retrato do paciente, atributo"}
   - id: profissional
     source_table: providers
     natural_key: provider_id
@@ -115,13 +115,13 @@ dimensions:
       Quem atende, solicita o exame ou prescreve. Uma dimensão só, em papéis
       diferentes (role-playing), como a data.
     not_measures:
-      - {column: npi, reason: número de registro, é um identificador}
+      - {column: npi, reason: "número de registro, é um identificador"}
   - id: departamento
     source_table: departments
     natural_key: department_id
     justification: Onde o serviço acontece.
     not_measures:
-      - {column: floor, reason: andar do prédio, atributo}
+      - {column: floor, reason: "andar do prédio, atributo"}
   - id: diagnostico
     source_table: diagnoses
     natural_key: diagnosis_code
@@ -134,7 +134,7 @@ dimensions:
     natural_key: procedure_code
     justification: Procedimento principal do atendimento e o procedimento do exame.
     not_measures:
-      - {column: default_duration_minutes, reason: duração padrão de cadastro, atributo}
+      - {column: default_duration_minutes, reason: "duração padrão de cadastro, atributo"}
   - id: medicamento
     source_table: medication_orders
     derived: true

@@ -1,0 +1,399 @@
+{
+  "facts": [
+    {
+      "name": "fct_claim",
+      "source_table": "claims",
+      "grain": "One row per claims source record, identified by claim_id.",
+      "measures": [
+        "billed_amount",
+        "allowed_amount",
+        "paid_amount",
+        "patient_amount",
+        "denied_amount",
+        "claim_line_count"
+      ],
+      "measure_additivity": {
+        "billed_amount": "additive",
+        "allowed_amount": "additive",
+        "paid_amount": "additive",
+        "patient_amount": "additive",
+        "denied_amount": "additive",
+        "claim_line_count": "additive"
+      },
+      "degenerate_dimensions": [
+        "claim_id",
+        "claim_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_encounter",
+          "source_column": "encounter_id",
+          "dimension_key": "encounter_id"
+        },
+        {
+          "dimension": "dim_patient",
+          "source_column": "patient_id",
+          "dimension_key": "patient_id"
+        },
+        {
+          "dimension": "dim_provider",
+          "source_column": "provider_id",
+          "dimension_key": "provider_id"
+        },
+        {
+          "dimension": "dim_department",
+          "source_column": "department_id",
+          "dimension_key": "department_id"
+        }
+      ],
+      "date_columns": [
+        "claim_date",
+        "service_date",
+        "paid_date"
+      ],
+      "description": "Claim-level financial fact sourced from claims. Keep claim dates as separate role-playing date references; paid_date may be null."
+    },
+    {
+      "name": "fct_encounter",
+      "source_table": "encounters",
+      "grain": "One row per encounters source record, identified by encounter_id.",
+      "measures": [
+        "length_of_stay_minutes",
+        "total_charge",
+        "patient_responsibility",
+        "payer_paid_amount"
+      ],
+      "measure_additivity": {
+        "length_of_stay_minutes": "additive",
+        "total_charge": "additive",
+        "patient_responsibility": "additive",
+        "payer_paid_amount": "additive"
+      },
+      "degenerate_dimensions": [
+        "encounter_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_patient",
+          "source_column": "patient_id",
+          "dimension_key": "patient_id"
+        },
+        {
+          "dimension": "dim_provider",
+          "source_column": "provider_id",
+          "dimension_key": "provider_id"
+        },
+        {
+          "dimension": "dim_department",
+          "source_column": "department_id",
+          "dimension_key": "department_id"
+        },
+        {
+          "dimension": "dim_diagnosis",
+          "source_column": "primary_diagnosis_code",
+          "dimension_key": "diagnosis_code"
+        },
+        {
+          "dimension": "dim_procedure",
+          "source_column": "primary_procedure_code",
+          "dimension_key": "procedure_code"
+        }
+      ],
+      "date_columns": [
+        "encounter_date"
+      ],
+      "description": "Encounter-level fact sourced from encounters. Keep encounter descriptors such as encounter_type and telehealth_flag in dim_encounter, and retain charges and duration measures here."
+    },
+    {
+      "name": "fct_lab_result",
+      "source_table": "lab_results",
+      "grain": "One row per lab_results source record, identified by lab_result_id.",
+      "measures": [
+        "result_value",
+        "reference_low",
+        "reference_high",
+        "charge_amount"
+      ],
+      "measure_additivity": {
+        "result_value": "non_additive",
+        "reference_low": "non_additive",
+        "reference_high": "non_additive",
+        "charge_amount": "additive"
+      },
+      "degenerate_dimensions": [
+        "lab_result_id",
+        "procedure_code",
+        "loinc_code"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_encounter",
+          "source_column": "encounter_id",
+          "dimension_key": "encounter_id"
+        },
+        {
+          "dimension": "dim_patient",
+          "source_column": "patient_id",
+          "dimension_key": "patient_id"
+        },
+        {
+          "dimension": "dim_provider",
+          "source_column": "ordering_provider_id",
+          "dimension_key": "provider_id"
+        },
+        {
+          "dimension": "dim_department",
+          "source_column": "department_id",
+          "dimension_key": "department_id"
+        },
+        {
+          "dimension": "dim_procedure",
+          "source_column": "procedure_code",
+          "dimension_key": "procedure_code"
+        }
+      ],
+      "date_columns": [
+        "specimen_collected_date",
+        "result_date"
+      ],
+      "description": "One row per reported laboratory result. Result values and reference bounds are not additive; sum charge_amount only when aggregation is appropriate."
+    },
+    {
+      "name": "fct_medication_order",
+      "source_table": "medication_orders",
+      "grain": "One row per medication_orders source record; med_order_id appears unique in the profile but is not declared a candidate key.",
+      "measures": [
+        "dose",
+        "quantity_ordered",
+        "refills",
+        "estimated_cost"
+      ],
+      "measure_additivity": {
+        "dose": "non_additive",
+        "quantity_ordered": "additive",
+        "refills": "additive",
+        "estimated_cost": "additive"
+      },
+      "degenerate_dimensions": [
+        "med_order_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_encounter",
+          "source_column": "encounter_id",
+          "dimension_key": "encounter_id"
+        },
+        {
+          "dimension": "dim_patient",
+          "source_column": "patient_id",
+          "dimension_key": "patient_id"
+        },
+        {
+          "dimension": "dim_provider",
+          "source_column": "ordering_provider_id",
+          "dimension_key": "provider_id"
+        },
+        {
+          "dimension": "dim_medication",
+          "source_column": "medication_code",
+          "dimension_key": "medication_code"
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "start_date",
+        "end_date"
+      ],
+      "description": "One row per medication order. Dose is not meaningfully additive across orders; quantity, refills, and estimated_cost may be summed with attention to the business meaning of each."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Generated calendar dimension for role-playing date references in the fact tables."
+    },
+    {
+      "name": "dim_department",
+      "source_table": "departments",
+      "natural_key": "department_id",
+      "surrogate_key": "department_key",
+      "columns": [
+        "department_id",
+        "department_code",
+        "department_name",
+        "service_line",
+        "campus",
+        "building",
+        "floor",
+        "cost_center",
+        "opened_date",
+        "active"
+      ],
+      "description": "Department descriptor dimension sourced from departments. Preserve department_id as the source natural key."
+    },
+    {
+      "name": "dim_diagnosis",
+      "source_table": "diagnoses",
+      "natural_key": "diagnosis_code + code_system",
+      "surrogate_key": "diagnosis_key",
+      "columns": [
+        "diagnosis_code",
+        "code_system",
+        "diagnosis_name",
+        "diagnosis_group",
+        "ccs_category",
+        "chronic_flag",
+        "risk_adjusted_flag",
+        "effective_date",
+        "retired_date"
+      ],
+      "description": "Diagnosis reference dimension sourced from diagnoses. Use diagnosis_code together with code_system as the natural key because diagnosis_code alone is not marked unique."
+    },
+    {
+      "name": "dim_encounter",
+      "source_table": "encounters",
+      "natural_key": "encounter_id",
+      "surrogate_key": "encounter_key",
+      "columns": [
+        "encounter_id",
+        "check_in_time",
+        "check_out_time",
+        "encounter_type",
+        "visit_reason",
+        "appointment_status",
+        "admit_source",
+        "discharge_disposition",
+        "no_show_flag",
+        "telehealth_flag"
+      ],
+      "description": "Encounter descriptor dimension sourced from encounters for facts that refer to an encounter. Excludes encounter measures, which remain in fct_encounter."
+    },
+    {
+      "name": "dim_medication",
+      "source_table": "medication_orders",
+      "natural_key": "medication_code",
+      "surrogate_key": "medication_key",
+      "columns": [
+        "medication_code",
+        "medication_name",
+        "therapeutic_class"
+      ],
+      "description": "Medication descriptor dimension derived from medication_orders. Treat medication_code as the proposed natural key and validate that its descriptive attributes are consistent."
+    },
+    {
+      "name": "dim_patient",
+      "source_table": "patients",
+      "natural_key": "patient_id",
+      "surrogate_key": "patient_key",
+      "columns": [
+        "patient_id",
+        "medical_record_number",
+        "patient_name",
+        "birth_date",
+        "gender",
+        "sex_at_birth",
+        "race",
+        "ethnicity",
+        "marital_status",
+        "primary_language",
+        "address_city",
+        "address_state",
+        "postal_code",
+        "insurance_plan_id",
+        "primary_provider_id",
+        "enrollment_date",
+        "deceased_flag",
+        "risk_score",
+        "chronic_condition_count"
+      ],
+      "description": "Patient dimension sourced from patients. The source has one row per patient in the profile; no history is available to support slowly changing dimension versions."
+    },
+    {
+      "name": "dim_procedure",
+      "source_table": "procedures",
+      "natural_key": "procedure_code + code_system",
+      "surrogate_key": "procedure_key",
+      "columns": [
+        "procedure_code",
+        "code_system",
+        "procedure_name",
+        "procedure_group",
+        "clinical_category",
+        "default_duration_minutes",
+        "billable_flag",
+        "effective_date",
+        "retired_date"
+      ],
+      "description": "Procedure reference dimension sourced from procedures. Use procedure_code and code_system as the natural key; join fact procedure codes only after validating their code system."
+    },
+    {
+      "name": "dim_provider",
+      "source_table": "providers",
+      "natural_key": "provider_id",
+      "surrogate_key": "provider_key",
+      "columns": [
+        "provider_id",
+        "npi",
+        "provider_name",
+        "provider_type",
+        "specialty",
+        "department_id",
+        "employment_status",
+        "hire_date",
+        "termination_date",
+        "credential_level",
+        "accepting_new_patients"
+      ],
+      "description": "Provider descriptor dimension sourced from providers. Preserve department_id as a source attribute; use dim_department separately for department analysis."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "claims.claim_id is the claim fact's row identifier because it is profiled as a candidate key with one distinct value per source row.",
+    "encounters.encounter_id and lab_results.lab_result_id identify their respective fact rows based on their candidate-key profiles.",
+    "medication_orders.med_order_id is treated as an order identifier based on its uniqueness in this small profile, but its uniqueness must be tested because it is not marked as a candidate key.",
+    "The relationships listed in the profile support joining the specified identifier columns. Do not infer additional joins from matching names alone.",
+    "diagnoses.diagnosis_code and procedures.procedure_code are not profiled as unique; their dimensions therefore use code plus code_system as proposed natural keys.",
+    "Link encounters.primary_procedure_code and lab_results.procedure_code to dim_procedure only after confirming compatible code systems. procedures.code_system contains CPT, while the fact tables do not carry a code-system column.",
+    "dim_medication assumes medication_code functionally determines medication_name and therapeutic_class; validate this before using it as a stable dimension.",
+    "Patient and provider attributes are current-state values in the supplied tables; historical attribute changes cannot be reconstructed from the available profile.",
+    "Date columns in each fact are role-playing references to dim_date. paid_date is nullable, so its date key must support an unknown or not-yet-paid value.",
+    "Patient and provider identifiers and patient attributes may be sensitive; apply access controls and data minimization appropriate to downstream use."
+  ],
+  "unresolved_questions": [
+    "Is med_order_id guaranteed unique across medication_orders, or should the order fact use a composite or generated row identifier?",
+    "Do all encounters.primary_procedure_code and lab_results.procedure_code values use the CPT code system represented in procedures?",
+    "Does medication_code uniquely determine medication_name and therapeutic_class across all orders?",
+    "Are claims provider_id, patient_id, and department_id intended to describe the claim directly, or should any of these be sourced from the linked encounter?",
+    "Should patients and providers be modeled as slowly changing dimensions if historical demographic or employment reporting is required?",
+    "Should date dimensions also be joined to descriptive dates such as patients.birth_date, patients.enrollment_date, and providers.hire_date, or are those retained only as dimension attributes?"
+  ],
+  "confidence": 0.823,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.531,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 0.987,
+    "ambiguity_control": 0.2
+  },
+  "rationale": "The source tables describe several distinct event grains, so the model keeps claims, encounters, lab results, and medication orders in separate facts rather than joining their rows and multiplying measures. claims.claim_id is explicitly profiled as a candidate key, and claims contains claim-level amounts and claim_line_count; claims.encounter_id also has a profiled relationship to encounters.encounter_id. encounters has one profiled row per encounter_id and carries encounter-level charges and duration, while lab_results has a distinct lab_result_id per row and contains result values, reference bounds, and charges. medication_orders contains order dates, quantities, refills, and estimated costs, but med_order_id is not marked as a candidate key, so its grain needs a uniqueness test. patients, providers, and departments have candidate natural keys and are suitable descriptive dimensions. diagnoses and procedures are reference tables, but their code columns are not profiled as candidate keys; the proposed composite natural keys retain code_system to avoid assuming code-only uniqueness. encounters.primary_diagnosis_code can be matched to diagnoses.diagnosis_code by meaning, while procedure joins remain conditional because the fact code columns do not state a code system. A separate dim_encounter preserves reusable encounter descriptors for claims and clinical events without duplicating encounter measures. Lab result values and reference bounds are non-additive, and medication dose is non-additive; summing these across records would generally be misleading. The profile does not show historical dimension versions or establish medication-code functional dependencies, so those points are explicit validation needs rather than assumed guarantees.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "openai/gpt-6-luna",
+  "ai_response_id": "chatcmpl-JlCAHUN8L7IoMIORvGRJuFnr8g6RD",
+  "ai_prompt_tokens": 11984,
+  "ai_completion_tokens": 4649,
+  "ai_error": null
+}

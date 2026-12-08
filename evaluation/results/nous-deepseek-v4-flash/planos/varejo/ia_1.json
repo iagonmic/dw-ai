@@ -1,0 +1,250 @@
+{
+  "facts": [
+    {
+      "name": "fct_order",
+      "source_table": "orders",
+      "grain": "One row per order.",
+      "measures": [
+        "gross_amount",
+        "discount_amount",
+        "tax_amount",
+        "shipping_amount",
+        "net_amount"
+      ],
+      "measure_additivity": {
+        "gross_amount": "additive",
+        "discount_amount": "additive",
+        "tax_amount": "additive",
+        "shipping_amount": "additive",
+        "net_amount": "additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_id"
+        },
+        {
+          "dimension": "dim_store",
+          "source_column": "store_id",
+          "dimension_key": "store_id"
+        },
+        {
+          "dimension": "dim_employee",
+          "source_column": "employee_id",
+          "dimension_key": "employee_id"
+        },
+        {
+          "dimension": "dim_order",
+          "source_column": "order_id",
+          "dimension_key": "order_id"
+        }
+      ],
+      "date_columns": [
+        "order_date"
+      ],
+      "description": "Fact table recording order-level financial metrics. Each row represents one order."
+    },
+    {
+      "name": "fct_order_item",
+      "source_table": "order_items",
+      "grain": "One row per order line item.",
+      "measures": [
+        "quantity",
+        "unit_price",
+        "unit_cost",
+        "line_discount",
+        "line_tax",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "quantity": "additive",
+        "unit_price": "non_additive",
+        "unit_cost": "non_additive",
+        "line_discount": "additive",
+        "line_tax": "additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "line_number",
+        "fulfillment_status",
+        "returned_flag"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_order",
+          "source_column": "order_id",
+          "dimension_key": "order_id"
+        },
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": "product_id"
+        }
+      ],
+      "date_columns": [
+        "ship_date",
+        "delivery_date"
+      ],
+      "description": "Fact table recording line-item details for each product in an order."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "customers",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_code",
+        "customer_name",
+        "email",
+        "phone",
+        "segment",
+        "loyalty_tier",
+        "signup_date",
+        "birth_year",
+        "gender",
+        "city",
+        "state",
+        "country",
+        "postal_code",
+        "marketing_opt_in",
+        "preferred_channel",
+        "account_status",
+        "last_purchase_date",
+        "credit_limit"
+      ],
+      "description": "Customer dimension with demographic and account attributes."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension for date-based analysis."
+    },
+    {
+      "name": "dim_employee",
+      "source_table": "employees",
+      "natural_key": "employee_id",
+      "surrogate_key": "employee_key",
+      "columns": [
+        "employee_code",
+        "employee_name",
+        "role",
+        "department",
+        "store_id",
+        "manager_id",
+        "hire_date",
+        "employment_type",
+        "active"
+      ],
+      "description": "Employee dimension with role and store assignment."
+    },
+    {
+      "name": "dim_order",
+      "source_table": "orders",
+      "natural_key": "order_id",
+      "surrogate_key": "order_key",
+      "columns": [
+        "order_number",
+        "order_status",
+        "payment_method",
+        "currency",
+        "delivery_city",
+        "delivery_state",
+        "coupon_code"
+      ],
+      "description": "Order dimension with header-level attributes."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "products",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "sku",
+        "product_name",
+        "category",
+        "subcategory",
+        "brand",
+        "color",
+        "size",
+        "unit_cost",
+        "list_price",
+        "standard_margin",
+        "launch_date",
+        "active",
+        "supplier_name",
+        "supplier_country",
+        "weight_kg",
+        "warranty_months"
+      ],
+      "description": "Product dimension with descriptive attributes."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "stores",
+      "natural_key": "store_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "store_code",
+        "store_name",
+        "channel",
+        "region",
+        "city",
+        "state",
+        "country",
+        "opened_date",
+        "manager_name",
+        "square_meters",
+        "active"
+      ],
+      "description": "Store dimension with location and channel information."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The grain of fct_order is one row per order, and fct_order_item is one row per order line item.",
+    "unit_price and unit_cost are non_additive because they represent per-unit values that should not be summed across items.",
+    "All monetary measures (gross_amount, discount_amount, tax_amount, shipping_amount, net_amount, line_discount, line_tax, line_total) are additive.",
+    "The date dimension is a standard calendar dimension with no fiscal periods; it will be generated from the date columns in the facts.",
+    "coupon_code is included in dim_order as an attribute; no separate promotion dimension is created due to lack of additional attributes.",
+    "return_reason is excluded from degenerate dimensions due to 94% null rate.",
+    "created_at and updated_at are audit timestamps and are not included as business dates.",
+    "signup_date, last_purchase_date, hire_date, launch_date, opened_date are considered descriptive attributes in their respective dimensions, not business dates for facts."
+  ],
+  "unresolved_questions": [
+    "Should a separate promotion dimension be created from coupon_code? Currently it is included in dim_order, but if coupon attributes become available, a dedicated dimension may be warranted.",
+    "Should fulfillment_status and returned_flag be modeled as a junk dimension instead of degenerate dimensions? They are low cardinality and could be grouped, but degenerate dimensions are simpler for now.",
+    "Is there a need for a separate shipping dimension? Currently ship_date and delivery_date are date roles in fct_order_item, and no other shipping attributes exist.",
+    "Should order-level discount and tax be allocated to line items? Currently they are only in fct_order, but if needed, they could be distributed in fct_order_item."
+  ],
+  "confidence": 0.848,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.583,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.315
+  },
+  "rationale": "The dataset consists of six tables capturing customers, employees, orders, order items, products, and stores. The relationships indicate a typical e-commerce schema. Two fact tables are identified: fct_order at order grain and fct_order_item at line-item grain. This allows analysis at both levels without duplication. fct_order includes order-level financial measures (gross_amount, discount_amount, tax_amount, shipping_amount, net_amount) and dimensions for customer, store, employee, and order attributes. The order_date is the only business date; created_at and updated_at are audit timestamps and excluded. fct_order_item includes line-item measures (quantity, unit_price, unit_cost, line_discount, line_tax, line_total). unit_price and unit_cost are marked non_additive as they are per-unit values. Degenerate dimensions include line_number, fulfillment_status, and returned_flag. return_reason is excluded due to 94% null rate. Date columns ship_date and delivery_date capture fulfillment dates. dim_order is derived from the orders table to provide order header attributes (order_number, status, payment method, currency, delivery location, coupon_code) without repeating measures. This dimension is referenced by both facts. Other dimensions (customer, employee, product, store) are directly modeled from their source tables, preserving all descriptive columns. A standard date dimension is included to support date-based filtering and aggregation. The model follows Kimball methodology: dimensions are conformed, facts are at the most granular level, and measures are classified by additivity.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796688815-j9XHwUneHjFAO3c3DHNx",
+  "ai_prompt_tokens": 9008,
+  "ai_completion_tokens": 10445,
+  "ai_error": null
+}

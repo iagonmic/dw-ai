@@ -1,0 +1,274 @@
+{
+  "facts": [
+    {
+      "name": "fct_order_item",
+      "source_table": "order_items",
+      "grain": "One row per order_items.order_item_id, representing one product line on an order.",
+      "measures": [
+        "quantity",
+        "unit_price",
+        "unit_cost",
+        "line_discount",
+        "line_tax",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "quantity": "additive",
+        "unit_price": "non_additive",
+        "unit_cost": "non_additive",
+        "line_discount": "additive",
+        "line_tax": "additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_id",
+        "line_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": "product_key"
+        },
+        {
+          "dimension": "dim_line_status",
+          "source_column": "fulfillment_status",
+          "dimension_key": "line_status_key"
+        }
+      ],
+      "date_columns": [
+        "ship_date",
+        "delivery_date"
+      ],
+      "description": "Line-level sales and fulfillment fact sourced from order_items. Keep this fact at order-item grain; do not join order-level amounts into it, which would repeat header measures across lines."
+    },
+    {
+      "name": "fct_order",
+      "source_table": "orders",
+      "grain": "One row per orders.order_id, representing one order header.",
+      "measures": [
+        "gross_amount",
+        "discount_amount",
+        "tax_amount",
+        "shipping_amount",
+        "net_amount"
+      ],
+      "measure_additivity": {
+        "gross_amount": "additive",
+        "discount_amount": "additive",
+        "tax_amount": "additive",
+        "shipping_amount": "additive",
+        "net_amount": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_key"
+        },
+        {
+          "dimension": "dim_store",
+          "source_column": "store_id",
+          "dimension_key": "store_key"
+        },
+        {
+          "dimension": "dim_employee",
+          "source_column": "employee_id",
+          "dimension_key": "employee_key"
+        },
+        {
+          "dimension": "dim_promotion",
+          "source_column": "coupon_code",
+          "dimension_key": "promotion_key"
+        },
+        {
+          "dimension": "dim_order_context",
+          "source_column": "order_status",
+          "dimension_key": "order_context_key"
+        }
+      ],
+      "date_columns": [
+        "order_date"
+      ],
+      "description": "Order-header fact sourced from orders. Its monetary measures remain at order grain and should not be summed together with corresponding line-level amounts without first reconciling their definitions."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "customers",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_code",
+        "customer_name",
+        "email",
+        "phone",
+        "segment",
+        "loyalty_tier",
+        "signup_date",
+        "birth_year",
+        "gender",
+        "city",
+        "state",
+        "country",
+        "postal_code",
+        "marketing_opt_in",
+        "preferred_channel",
+        "account_status",
+        "last_purchase_date",
+        "credit_limit"
+      ],
+      "description": "Customer dimension from customers. Includes customer attributes and customer-level dates as descriptive attributes; signup_date and last_purchase_date are not order-fact date roles."
+    },
+    {
+      "name": "dim_employee",
+      "source_table": "employees",
+      "natural_key": "employee_id",
+      "surrogate_key": "employee_key",
+      "columns": [
+        "employee_code",
+        "employee_name",
+        "role",
+        "department",
+        "hire_date",
+        "store_id",
+        "manager_id",
+        "employment_type",
+        "active"
+      ],
+      "description": "Employee dimension from employees. store_id and manager_id are retained as source attributes; no unverified employee-manager or store hierarchy is inferred."
+    },
+    {
+      "name": "dim_line_status",
+      "source_table": "order_items",
+      "natural_key": null,
+      "surrogate_key": "line_status_key",
+      "columns": [
+        "fulfillment_status",
+        "returned_flag",
+        "return_reason"
+      ],
+      "description": "Junk dimension derived from the low-cardinality fulfillment and return indicators in order_items. The dimension represents the observed combination of these attributes."
+    },
+    {
+      "name": "dim_order_context",
+      "source_table": "orders",
+      "natural_key": null,
+      "surrogate_key": "order_context_key",
+      "columns": [
+        "order_status",
+        "payment_method",
+        "currency"
+      ],
+      "description": "Junk dimension derived from order_status, payment_method, and currency in orders. The dimension represents their observed combination."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "products",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "sku",
+        "product_name",
+        "category",
+        "subcategory",
+        "brand",
+        "color",
+        "size",
+        "unit_cost",
+        "list_price",
+        "standard_margin",
+        "launch_date",
+        "active",
+        "supplier_name",
+        "supplier_country",
+        "weight_kg",
+        "warranty_months"
+      ],
+      "description": "Product dimension from products. Product prices, costs, and margins are descriptive product attributes here, not additive sales-fact measures."
+    },
+    {
+      "name": "dim_promotion",
+      "source_table": "orders",
+      "natural_key": "coupon_code",
+      "surrogate_key": "promotion_key",
+      "columns": [
+        "coupon_code"
+      ],
+      "description": "Promotion dimension derived from the coupon_code values in orders. Null coupon_code values represent orders without a recorded coupon; distinct codes are treated as identifiers only because no promotion names or terms are available."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "stores",
+      "natural_key": "store_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "store_code",
+        "store_name",
+        "channel",
+        "region",
+        "city",
+        "state",
+        "country",
+        "opened_date",
+        "manager_name",
+        "square_meters",
+        "active"
+      ],
+      "description": "Store dimension from stores. opened_date is retained as a descriptive store attribute, not a business date role on either fact."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension joined separately to each business date role listed in a fact's date_columns."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The profiled candidate keys and listed relationships are reliable enough to use customer_id, employee_id, product_id, and store_id as dimension natural keys and order_item_id and order_id as fact grains.",
+    "A null coupon_code means no recorded coupon. The available data does not establish promotion descriptions, eligibility rules, or whether codes represent broader campaigns.",
+    "The order_items fulfillment and return attributes, and the orders status, payment, and currency attributes, are treated as low-cardinality dimension combinations rather than measures.",
+    "Amounts are treated as additive within their own fact grain. No conversion or currency normalization is applied; orders.currency is profiled as a single value, BRL.",
+    "Dimension attributes are modeled from current source rows. No effective dates or history mechanism is provided to establish slowly changing dimension behavior.",
+    "Dimension joins use the listed source identifiers. Missing or unmatched dimension keys should be handled with an explicit unknown-member policy in dbt."
+  ],
+  "unresolved_questions": [
+    "Are monetary source values stored in whole currency units or minor units? The profile does not specify their scale.",
+    "How are order_items.line_total, line_discount, line_tax, unit_price, and unit_cost defined relative to quantity and one another? The profiled quantity is always 1, but that alone does not establish the calculation rules.",
+    "Do orders.gross_amount, discount_amount, tax_amount, shipping_amount, and net_amount reconcile to the corresponding order_items values, or do they use different accounting definitions?",
+    "Should customer attributes such as account_status, credit_limit, and last_purchase_date preserve historical changes, or represent only their current values?",
+    "Do coupon_code values identify formal promotions with additional descriptive attributes, or should the dimension remain code-only?",
+    "Are delivery_city and delivery_state intended to identify a reusable delivery-location entity? No location identifier or separate location table is provided, so they are not modeled as a shared dimension."
+  ],
+  "confidence": 0.837,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.583,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.2
+  },
+  "rationale": "The dataset supports two distinct transactional grains. order_items has 17 rows and a unique order_item_id, so fct_order_item uses one row per order_item_id and keeps product_id at line grain. Its quantity, line_discount, line_tax, and line_total are additive across lines; unit_price and unit_cost are non_additive unit values. order_id and line_number identify the transaction and line without requiring a separate order dimension. orders has 10 rows and a unique order_id, so fct_order uses one row per order_id and retains order_number as a degenerate dimension. Its amount columns are additive across orders, but are not moved into the line fact because orders can have multiple order_items. The supplied relationships support customer_id to customers.customer_id, store_id to stores.store_id, employee_id to employees.employee_id, and order_items.product_id to products.product_id. The explicit orders-to-order_items relationship is not needed to build either grain and does not justify joining header measures onto item rows. The entity dimensions use their corresponding source tables. coupon_code is a promotion identifier held only in orders, so a code-only dim_promotion is derived conservatively from that column; no unsupported promotion descriptions are invented. The low-cardinality order_status, payment_method, and currency values form dim_order_context, while fulfillment_status, returned_flag, and return_reason form dim_line_status. order_date, ship_date, and delivery_date are the business dates on the facts; created_at and updated_at are audit timestamps and are excluded. Customer, employee, product, and store dates remain source attributes in their dimensions rather than fact date roles. delivery_city and delivery_state are left out of dimension joins because the profile provides no location key or evidence that city alone uniquely identifies a delivery location.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "openai/gpt-6-luna",
+  "ai_response_id": "chatcmpl-Wp5T5sxwy2dSGkPPpk7B2n6xIGyXF",
+  "ai_prompt_tokens": 8300,
+  "ai_completion_tokens": 4269,
+  "ai_error": null
+}

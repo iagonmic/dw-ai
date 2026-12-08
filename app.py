@@ -12,7 +12,7 @@ from typing import Any
 
 import streamlit as st
 
-from dw_ai.ai_agent import AIProviderConfig, GROQ_DEFAULT_MODEL, OPENAI_DEFAULT_MODEL, generate_model_plan, list_provider_models
+from dw_ai.ai_agent import PROVIDERS, AIProviderConfig, generate_model_plan, list_provider_models
 from dw_ai.artifacts import build_artifact_zip
 from dw_ai.confidence import CONFIDENCE_WEIGHTS
 from dw_ai.ingestion import SUPPORTED_FILE_SUFFIXES, ingest_files
@@ -171,33 +171,34 @@ def sidebar_config() -> tuple[dict[str, str], int, bool, AIProviderConfig]:
         st.header(t["input"])
         sample_rows = st.slider(t["sample_rows"], min_value=10, max_value=1000, value=100, step=10)
         use_ai = st.toggle(t["use_ai"], value=True)
-        provider = st.selectbox(t["ai_provider"], ["OpenAI", "Groq"], disabled=not use_ai)
+        provider = st.selectbox(t["ai_provider"], [spec[0] for key, spec in PROVIDERS.items() if key != "claude-cli"], disabled=not use_ai)
+        provider = next(key for key, spec in PROVIDERS.items() if spec[0] == provider)
         api_key = st.text_input(t["ai_api_key"], type="password", disabled=not use_ai)
         model = select_ai_model(t, provider, api_key, use_ai)
         st.caption(t["ai_caption"])
-    return t, sample_rows, use_ai, AIProviderConfig(provider=provider.lower(), api_key=api_key, model=model)
+    return t, sample_rows, use_ai, AIProviderConfig(provider=provider, api_key=api_key, model=model)
 
 
 def select_ai_model(t: dict[str, str], provider: str, api_key: str, use_ai: bool) -> str:
     """Render provider-specific model controls while keeping API keys process-local."""
-    if provider.lower() != "groq":
-        return st.text_input(t["ai_model"], value=OPENAI_DEFAULT_MODEL, disabled=not use_ai)
+    config = AIProviderConfig(provider=provider, api_key=api_key)
+    if provider == "openai":
+        return st.text_input(t["ai_model"], value=config.default_model, disabled=not use_ai)
 
-    config = AIProviderConfig(provider="groq", api_key=api_key)
     if st.button(t["load_models"], disabled=not use_ai or not api_key):
         try:
-            st.session_state["groq_models"] = list_provider_models(config)
-            if st.session_state["groq_models"]:
+            st.session_state[f"{provider}_models"] = list_provider_models(config)
+            if st.session_state[f"{provider}_models"]:
                 st.success(t["models_loaded"])
             else:
                 st.warning(t["models_empty"])
         except Exception as exc:  # pragma: no cover - Streamlit surface
             st.error(f"{t['models_error']}: {exc}")
 
-    groq_models = st.session_state.get("groq_models", [])
+    groq_models = st.session_state.get(f"{provider}_models", [])
     if groq_models:
         return st.selectbox(t["ai_model"], groq_models, index=0, disabled=not use_ai)
-    return st.text_input(t["ai_model"], value=GROQ_DEFAULT_MODEL, disabled=not use_ai)
+    return st.text_input(t["ai_model"], value=config.default_model, disabled=not use_ai)
 
 
 def render_source_inputs(t: dict[str, str]) -> tuple[list[Any], str | None]:

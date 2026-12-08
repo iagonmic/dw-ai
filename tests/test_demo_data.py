@@ -5,7 +5,7 @@ from pathlib import Path
 from dw_ai.artifacts import build_artifact_zip
 from dw_ai.ingestion import ingest_files
 from dw_ai.modelling import deterministic_model_plan
-from dw_ai.profiling import profile_duckdb
+from dw_ai.profiling import is_period_name, profile_duckdb
 
 
 def test_demo_data_scenarios_are_small_and_modelable() -> None:
@@ -45,5 +45,10 @@ def test_medium_university_is_english_and_has_clear_enrollment_pattern() -> None
     }
     assert any(fact.name == "fct_enrollment" for fact in plan.facts)
     assert {"dim_student", "dim_instructor", "dim_course_component"}.issubset({dimension.name for dimension in plan.dimensions})
-    assert any(column.name == "year" and column.is_temporal for column in profile.table("enrollments").columns)
-    assert any(column.name == "term" and column.is_temporal for column in profile.table("enrollments").columns)
+    # v0.2.0: year and term are period attributes (integers), not calendar dates,
+    # so they are neither date roles nor measures of the enrollment fact.
+    enrollment_columns = {column.name: column for column in profile.table("enrollments").columns}
+    assert not enrollment_columns["year"].is_temporal and is_period_name("year")
+    assert not enrollment_columns["term"].is_temporal and is_period_name("term")
+    fact = next(fact for fact in plan.facts if fact.name == "fct_enrollment")
+    assert {"year", "term"}.isdisjoint(fact.measures) and {"year", "term"}.isdisjoint(fact.date_columns)

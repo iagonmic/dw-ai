@@ -83,7 +83,9 @@ class DimensionRef(BaseModel):
 
     dimension: str
     source_column: str
-    dimension_key: str
+    # Informative only: the generator joins on the dimension's natural key. Optional
+    # since v0.2.0 (4 of 30 AI answers were rejected because it came null or missing).
+    dimension_key: str | None = None
 
 
 class DimensionModel(BaseModel):
@@ -104,6 +106,7 @@ class FactModel(BaseModel):
     source_table: str
     grain: str
     measures: list[str] = Field(default_factory=list)
+    measure_additivity: dict[str, Literal["additive", "semi_additive", "non_additive"]] = Field(default_factory=dict)
     degenerate_dimensions: list[str] = Field(default_factory=list)
     dimensions: list[DimensionRef] = Field(default_factory=list)
     date_columns: list[str] = Field(default_factory=list)

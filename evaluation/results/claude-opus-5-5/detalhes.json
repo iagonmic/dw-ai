@@ -1,0 +1,2761 @@
+{
+  "gerado_em": "2026-12-08T00:41:50+00:00",
+  "dw_ai_versao": "0.2.0",
+  "git_commit": "21f7c49",
+  "provedor": "Claude (CLI)",
+  "modelo": "claude-opus-5-5",
+  "temperatura": 0.1,
+  "prompt": "com regras do Kimball (v0.2.0)",
+  "cenarios": {
+    "varejo": {
+      "tabelas": 6,
+      "relacionamentos_perfil": {
+        "vp": 6,
+        "fp": 0,
+        "fn": 1,
+        "precisao": 1.0,
+        "revocacao": 0.8571428571428571,
+        "f1": 0.923076923076923
+      },
+      "execucoes": {
+        "deterministico": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "perfil_item"
+                ],
+                [
+                  "perfil_pedido"
+                ],
+                [
+                  "promocao"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_order"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "order_items",
+                  "cliente"
+                ],
+                [
+                  "order_items",
+                  "funcionario"
+                ],
+                [
+                  "order_items",
+                  "loja"
+                ],
+                [
+                  "order_items",
+                  "perfil_item"
+                ],
+                [
+                  "order_items",
+                  "perfil_pedido"
+                ],
+                [
+                  "order_items",
+                  "promocao"
+                ],
+                [
+                  "orders",
+                  "perfil_pedido"
+                ],
+                [
+                  "orders",
+                  "promocao"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "order_items",
+                  "extra:dim_order:order_items.order_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "orders.order_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "orders",
+                  "orders.created_at"
+                ],
+                [
+                  "orders",
+                  "orders.updated_at"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "order_items.order_id"
+                ],
+                [
+                  "orders",
+                  "orders.delivery_city"
+                ],
+                [
+                  "orders",
+                  "orders.delivery_state"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "order_items",
+                  "order_items.line_number"
+                ],
+                [
+                  "orders",
+                  "orders.coupon_code"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 8,
+            "modelos_ok": 8,
+            "erros_execucao": {},
+            "testes_total": 31,
+            "testes_ok": 31,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          }
+        },
+        "ia_1": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "order_items",
+                  "cliente"
+                ],
+                [
+                  "order_items",
+                  "funcionario"
+                ],
+                [
+                  "order_items",
+                  "loja"
+                ],
+                [
+                  "order_items",
+                  "perfil_pedido"
+                ],
+                [
+                  "order_items",
+                  "promocao"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "orders.order_date"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "order_items",
+                  "order_items.line_number"
+                ],
+                [
+                  "orders",
+                  "orders.order_id"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 10,
+            "modelos_ok": 10,
+            "erros_execucao": {},
+            "testes_total": 37,
+            "testes_ok": 37,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 4,
+              "piora": 0,
+              "neutra": 4
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 11
+            },
+            "ligacoes": {
+              "melhora": 4,
+              "piora": 0,
+              "neutra": 4
+            },
+            "datas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 3
+            },
+            "degeneradas": {
+              "melhora": 4,
+              "piora": 1,
+              "neutra": 2
+            }
+          }
+        },
+        "ia_2": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "order_items",
+                  "cliente"
+                ],
+                [
+                  "order_items",
+                  "funcionario"
+                ],
+                [
+                  "order_items",
+                  "loja"
+                ],
+                [
+                  "order_items",
+                  "perfil_pedido"
+                ],
+                [
+                  "order_items",
+                  "promocao"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "orders.order_date"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "order_items",
+                  "order_items.line_number"
+                ],
+                [
+                  "orders",
+                  "orders.order_id"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 10,
+            "modelos_ok": 10,
+            "erros_execucao": {},
+            "testes_total": 37,
+            "testes_ok": 37,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 4,
+              "piora": 0,
+              "neutra": 4
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 11
+            },
+            "ligacoes": {
+              "melhora": 4,
+              "piora": 0,
+              "neutra": 4
+            },
+            "datas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 3
+            },
+            "degeneradas": {
+              "melhora": 4,
+              "piora": 1,
+              "neutra": 2
+            }
+          }
+        },
+        "ia_3": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_order"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "order_items",
+                  "cliente"
+                ],
+                [
+                  "order_items",
+                  "funcionario"
+                ],
+                [
+                  "order_items",
+                  "loja"
+                ],
+                [
+                  "order_items",
+                  "perfil_pedido"
+                ],
+                [
+                  "order_items",
+                  "promocao"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "order_items",
+                  "extra:dim_order:order_items.order_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "orders.order_date"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "order_items.order_id"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "order_items",
+                  "order_items.line_number"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 11,
+            "modelos_ok": 11,
+            "erros_execucao": {},
+            "testes_total": 41,
+            "testes_ok": 41,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 5
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 11
+            },
+            "ligacoes": {
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 5
+            },
+            "datas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 3
+            },
+            "degeneradas": {
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 2
+            }
+          }
+        },
+        "ia_4": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_order"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "order_items",
+                  "cliente"
+                ],
+                [
+                  "order_items",
+                  "funcionario"
+                ],
+                [
+                  "order_items",
+                  "loja"
+                ],
+                [
+                  "order_items",
+                  "perfil_pedido"
+                ],
+                [
+                  "order_items",
+                  "promocao"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "order_items",
+                  "extra:dim_order:order_items.order_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "orders.order_date"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "order_items.order_id"
+                ],
+                [
+                  "orders",
+                  "orders.delivery_city"
+                ],
+                [
+                  "orders",
+                  "orders.delivery_state"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "order_items",
+                  "order_items.line_number"
+                ],
+                [
+                  "order_items",
+                  "order_items.order_item_id"
+                ],
+                [
+                  "orders",
+                  "orders.order_id"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 11,
+            "modelos_ok": 11,
+            "erros_execucao": {},
+            "testes_total": 41,
+            "testes_ok": 41,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 5
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 11
+            },
+            "ligacoes": {
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 5
+            },
+            "datas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 3
+            },
+            "degeneradas": {
+              "melhora": 1,
+              "piora": 2,
+              "neutra": 2
+            }
+          }
+        },
+        "ia_5": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "order_items",
+                  "cliente"
+                ],
+                [
+                  "order_items",
+                  "funcionario"
+                ],
+                [
+                  "order_items",
+                  "loja"
+                ],
+                [
+                  "order_items",
+                  "perfil_pedido"
+                ],
+                [
+                  "order_items",
+                  "promocao"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "orders.order_date"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "order_items",
+                  "order_items.line_number"
+                ],
+                [
+                  "order_items",
+                  "order_items.order_item_id"
+                ],
+                [
+                  "orders",
+                  "orders.order_id"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 10,
+            "modelos_ok": 10,
+            "erros_execucao": {},
+            "testes_total": 37,
+            "testes_ok": 37,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 4,
+              "piora": 0,
+              "neutra": 4
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 11
+            },
+            "ligacoes": {
+              "melhora": 4,
+              "piora": 0,
+              "neutra": 4
+            },
+            "datas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 3
+            },
+            "degeneradas": {
+              "melhora": 4,
+              "piora": 2,
+              "neutra": 2
+            }
+          }
+        }
+      }
+    },
+    "universidade": {
+      "tabelas": 5,
+      "relacionamentos_perfil": {
+        "vp": 4,
+        "fp": 0,
+        "fn": 1,
+        "precisao": 1.0,
+        "revocacao": 0.8,
+        "f1": 0.888888888888889
+      },
+      "execucoes": {
+        "deterministico": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "periodo_letivo"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_program_cours"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "enrollments",
+                  "periodo_letivo"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "enrollments",
+                  "enrollments.campus"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.class_section"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.delivery_mode"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.enrollment_id"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.enrollment_status"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.failed_for_absence"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 6,
+            "modelos_ok": 6,
+            "erros_execucao": {},
+            "testes_total": 20,
+            "testes_ok": 20,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          }
+        },
+        "ia_1": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_curriculum_module"
+                ],
+                [
+                  "extra:dim_enrollment_profile"
+                ],
+                [
+                  "extra:dim_program_structure"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "enrollments",
+                  "extra:dim_enrollment_profile:enrollments.enrollment_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "enrollments",
+                  "enrollments.campus"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.delivery_mode"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.enrollment_status"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.failed_for_absence"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 9,
+            "modelos_ok": 9,
+            "erros_execucao": {},
+            "testes_total": 30,
+            "testes_ok": 30,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 1
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 3,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "ligacoes": {
+              "melhora": 1,
+              "piora": 1,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "degeneradas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 0
+            }
+          }
+        },
+        "ia_2": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_enrollment_profile"
+                ],
+                [
+                  "extra:dim_program"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "enrollments",
+                  "extra:dim_enrollment_profile:enrollments.enrollment_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "enrollments",
+                  "enrollments.campus"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.delivery_mode"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.enrollment_status"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.failed_for_absence"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 8,
+            "modelos_ok": 8,
+            "erros_execucao": {},
+            "testes_total": 26,
+            "testes_ok": 26,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 1
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 2,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "ligacoes": {
+              "melhora": 1,
+              "piora": 1,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "degeneradas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 0
+            }
+          }
+        },
+        "ia_3": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_enrollment_profile"
+                ],
+                [
+                  "extra:dim_program_curriculum"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "enrollments",
+                  "extra:dim_enrollment_profile:enrollments.enrollment_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "enrollments",
+                  "enrollments.campus"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.delivery_mode"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.enrollment_status"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.failed_for_absence"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 8,
+            "modelos_ok": 8,
+            "erros_execucao": {},
+            "testes_total": 28,
+            "testes_ok": 28,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 1
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 2,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "ligacoes": {
+              "melhora": 1,
+              "piora": 1,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "degeneradas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 0
+            }
+          }
+        },
+        "ia_4": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_enrollment_profile"
+                ],
+                [
+                  "extra:dim_program"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "enrollments",
+                  "extra:dim_enrollment_profile:enrollments.enrollment_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "enrollments",
+                  "enrollments.campus"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.delivery_mode"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.enrollment_status"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.failed_for_absence"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 8,
+            "modelos_ok": 8,
+            "erros_execucao": {},
+            "testes_total": 28,
+            "testes_ok": 28,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 1
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 2,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "ligacoes": {
+              "melhora": 1,
+              "piora": 1,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "degeneradas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 0
+            }
+          }
+        },
+        "ia_5": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_enrollment_profile"
+                ],
+                [
+                  "extra:dim_program"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "enrollments",
+                  "extra:dim_enrollment_profile:enrollments.enrollment_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "enrollments",
+                  "enrollments.campus"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.delivery_mode"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.enrollment_status"
+                ],
+                [
+                  "enrollments",
+                  "enrollments.failed_for_absence"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 8,
+            "modelos_ok": 8,
+            "erros_execucao": {},
+            "testes_total": 28,
+            "testes_ok": 28,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 1
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 2,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "ligacoes": {
+              "melhora": 1,
+              "piora": 1,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "degeneradas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 0
+            }
+          }
+        }
+      }
+    },
+    "saude": {
+      "tabelas": 9,
+      "relacionamentos_perfil": {
+        "vp": 13,
+        "fp": 0,
+        "fn": 6,
+        "precisao": 1.0,
+        "revocacao": 0.6842105263157895,
+        "f1": 0.8125000000000001
+      },
+      "execucoes": {
+        "deterministico": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "medicamento"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_encounter"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "lab_results",
+                  "lab_results.reference_high"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.reference_low"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "encounters",
+                  "diagnostico"
+                ],
+                [
+                  "encounters",
+                  "procedimento"
+                ],
+                [
+                  "lab_results",
+                  "procedimento"
+                ],
+                [
+                  "lab_results",
+                  "profissional"
+                ],
+                [
+                  "medication_orders",
+                  "medicamento"
+                ],
+                [
+                  "medication_orders",
+                  "profissional"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "claims",
+                  "extra:dim_encounter:claims.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_encounter:lab_results.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_encounter:medication_orders.encounter_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "claims",
+                  "claims.claim_id"
+                ],
+                [
+                  "claims",
+                  "claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "claims.denial_reason"
+                ],
+                [
+                  "claims",
+                  "claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "claims.payer_name"
+                ],
+                [
+                  "claims",
+                  "claims.plan_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.admit_source"
+                ],
+                [
+                  "encounters",
+                  "encounters.appointment_status"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_in_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_out_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.discharge_disposition"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_id"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.no_show_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.telehealth_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.visit_reason"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.abnormal_flag"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.lab_result_id"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.lab_test_name"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.performing_lab"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_status"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.frequency"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.med_order_id"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.order_status"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.pharmacy_name"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.route"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "encounters",
+                  "encounters.primary_diagnosis_code"
+                ],
+                [
+                  "encounters",
+                  "encounters.primary_procedure_code"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.procedure_code"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.medication_code"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 11,
+            "modelos_ok": 11,
+            "erros_execucao": {},
+            "testes_total": 55,
+            "testes_ok": 55,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          }
+        },
+        "ia_1": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_claim_status"
+                ],
+                [
+                  "extra:dim_encounter"
+                ],
+                [
+                  "extra:dim_lab_test"
+                ],
+                [
+                  "extra:dim_medication_order_profile"
+                ],
+                [
+                  "extra:dim_payer"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "lab_results",
+                  "lab_results.reference_high"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.reference_low"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "claims",
+                  "extra:dim_claim_status:claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "extra:dim_encounter:claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "extra:dim_payer:claims.payer_name"
+                ],
+                [
+                  "encounters",
+                  "extra:dim_encounter:encounters.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_encounter:lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_lab_test:lab_results.loinc_code"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_encounter:medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_medication_order_profile:medication_orders.order_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "claims",
+                  "claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "claims.denial_reason"
+                ],
+                [
+                  "claims",
+                  "claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "claims.payer_name"
+                ],
+                [
+                  "claims",
+                  "claims.plan_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.admit_source"
+                ],
+                [
+                  "encounters",
+                  "encounters.appointment_status"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_in_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_out_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.discharge_disposition"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_id"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.no_show_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.telehealth_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.visit_reason"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.lab_test_name"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.loinc_code"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.performing_lab"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.frequency"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.order_status"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.pharmacy_name"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.route"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 16,
+            "modelos_ok": 16,
+            "erros_execucao": {},
+            "testes_total": 87,
+            "testes_ok": 87,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 1,
+              "piora": 4,
+              "neutra": 6
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 18
+            },
+            "ligacoes": {
+              "melhora": 6,
+              "piora": 5,
+              "neutra": 12
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 9
+            },
+            "degeneradas": {
+              "melhora": 9,
+              "piora": 1,
+              "neutra": 1
+            }
+          }
+        },
+        "ia_2": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_claim_status"
+                ],
+                [
+                  "extra:dim_encounter"
+                ],
+                [
+                  "extra:dim_lab_result_profile"
+                ],
+                [
+                  "extra:dim_lab_test"
+                ],
+                [
+                  "extra:dim_medication_order_profile"
+                ],
+                [
+                  "extra:dim_payer"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "lab_results",
+                  "lab_results.reference_high"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.reference_low"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "claims",
+                  "extra:dim_claim_status:claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "extra:dim_encounter:claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "extra:dim_payer:claims.payer_name"
+                ],
+                [
+                  "encounters",
+                  "extra:dim_encounter:encounters.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_encounter:lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_lab_result_profile:lab_results.abnormal_flag"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_lab_test:lab_results.loinc_code"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_encounter:medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_medication_order_profile:medication_orders.order_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "claims",
+                  "claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "claims.denial_reason"
+                ],
+                [
+                  "claims",
+                  "claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "claims.payer_name"
+                ],
+                [
+                  "claims",
+                  "claims.plan_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.admit_source"
+                ],
+                [
+                  "encounters",
+                  "encounters.appointment_status"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_in_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_out_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.discharge_disposition"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_id"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.no_show_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.telehealth_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.visit_reason"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.abnormal_flag"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.lab_test_name"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.loinc_code"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.performing_lab"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_status"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.frequency"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.order_status"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.pharmacy_name"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.route"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 17,
+            "modelos_ok": 17,
+            "erros_execucao": {},
+            "testes_total": 91,
+            "testes_ok": 91,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 1,
+              "piora": 5,
+              "neutra": 6
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 18
+            },
+            "ligacoes": {
+              "melhora": 6,
+              "piora": 6,
+              "neutra": 12
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 9
+            },
+            "degeneradas": {
+              "melhora": 7,
+              "piora": 1,
+              "neutra": 1
+            }
+          }
+        },
+        "ia_3": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_encounter"
+                ],
+                [
+                  "extra:dim_lab_test"
+                ],
+                [
+                  "extra:dim_payer"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "lab_results",
+                  "lab_results.reference_high"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.reference_low"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "claims",
+                  "extra:dim_encounter:claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "extra:dim_payer:claims.payer_name"
+                ],
+                [
+                  "encounters",
+                  "extra:dim_encounter:encounters.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_encounter:lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_lab_test:lab_results.loinc_code"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_encounter:medication_orders.encounter_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "claims",
+                  "claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "claims.payer_name"
+                ],
+                [
+                  "claims",
+                  "claims.plan_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.admit_source"
+                ],
+                [
+                  "encounters",
+                  "encounters.appointment_status"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_in_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_out_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.discharge_disposition"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_id"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.no_show_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.telehealth_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.visit_reason"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.lab_test_name"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.loinc_code"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.encounter_id"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 14,
+            "modelos_ok": 14,
+            "erros_execucao": {},
+            "testes_total": 79,
+            "testes_ok": 79,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 1,
+              "piora": 2,
+              "neutra": 6
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 18
+            },
+            "ligacoes": {
+              "melhora": 6,
+              "piora": 3,
+              "neutra": 12
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 9
+            },
+            "degeneradas": {
+              "melhora": 17,
+              "piora": 1,
+              "neutra": 1
+            }
+          }
+        },
+        "ia_4": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_claim_status"
+                ],
+                [
+                  "extra:dim_encounter"
+                ],
+                [
+                  "extra:dim_lab_result_profile"
+                ],
+                [
+                  "extra:dim_lab_test"
+                ],
+                [
+                  "extra:dim_medication_order_profile"
+                ],
+                [
+                  "extra:dim_payer"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "lab_results",
+                  "lab_results.reference_high"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.reference_low"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "claims",
+                  "extra:dim_claim_status:claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "extra:dim_encounter:claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "extra:dim_payer:claims.payer_name"
+                ],
+                [
+                  "encounters",
+                  "extra:dim_encounter:encounters.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_encounter:lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_lab_result_profile:lab_results.abnormal_flag"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_lab_test:lab_results.loinc_code"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_encounter:medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_medication_order_profile:medication_orders.order_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "claims",
+                  "claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "claims.denial_reason"
+                ],
+                [
+                  "claims",
+                  "claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "claims.payer_name"
+                ],
+                [
+                  "claims",
+                  "claims.plan_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.admit_source"
+                ],
+                [
+                  "encounters",
+                  "encounters.appointment_status"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_in_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_out_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.discharge_disposition"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_id"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.no_show_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.telehealth_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.visit_reason"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.abnormal_flag"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.lab_test_name"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.loinc_code"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.performing_lab"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_status"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.frequency"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.order_status"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.pharmacy_name"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.route"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 17,
+            "modelos_ok": 17,
+            "erros_execucao": {},
+            "testes_total": 91,
+            "testes_ok": 91,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 1,
+              "piora": 5,
+              "neutra": 6
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 18
+            },
+            "ligacoes": {
+              "melhora": 6,
+              "piora": 6,
+              "neutra": 12
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 9
+            },
+            "degeneradas": {
+              "melhora": 7,
+              "piora": 1,
+              "neutra": 1
+            }
+          }
+        },
+        "ia_5": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_claim_status"
+                ],
+                [
+                  "extra:dim_encounter"
+                ],
+                [
+                  "extra:dim_lab_test"
+                ],
+                [
+                  "extra:dim_medication_order_profile"
+                ],
+                [
+                  "extra:dim_payer"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "lab_results",
+                  "lab_results.reference_high"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.reference_low"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "claims",
+                  "extra:dim_claim_status:claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "extra:dim_encounter:claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "extra:dim_payer:claims.payer_name"
+                ],
+                [
+                  "encounters",
+                  "extra:dim_encounter:encounters.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_encounter:lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "extra:dim_lab_test:lab_results.loinc_code"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_encounter:medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "extra:dim_medication_order_profile:medication_orders.order_status"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "claims",
+                  "claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "claims.denial_reason"
+                ],
+                [
+                  "claims",
+                  "claims.encounter_id"
+                ],
+                [
+                  "claims",
+                  "claims.payer_name"
+                ],
+                [
+                  "claims",
+                  "claims.plan_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.admit_source"
+                ],
+                [
+                  "encounters",
+                  "encounters.appointment_status"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_in_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.check_out_time"
+                ],
+                [
+                  "encounters",
+                  "encounters.discharge_disposition"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_id"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.no_show_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.telehealth_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.visit_reason"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.encounter_id"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.lab_test_name"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.loinc_code"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.performing_lab"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose_unit"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.encounter_id"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.frequency"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.order_status"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.pharmacy_name"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.route"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 16,
+            "modelos_ok": 16,
+            "erros_execucao": {},
+            "testes_total": 87,
+            "testes_ok": 87,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 1,
+              "piora": 4,
+              "neutra": 6
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 18
+            },
+            "ligacoes": {
+              "melhora": 6,
+              "piora": 5,
+              "neutra": 12
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 9
+            },
+            "degeneradas": {
+              "melhora": 9,
+              "piora": 1,
+              "neutra": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

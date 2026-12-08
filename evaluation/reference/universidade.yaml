@@ -20,8 +20,8 @@ facts:
       então um fato só, no grão da matrícula.
     measures:
       - {column: hours_attempted, additivity: aditiva}
-      - {column: final_grade, additivity: nao_aditiva, note: vazia em matrícula trancada, cancelada ou em curso}
-      - {column: attendance_percentage, additivity: nao_aditiva, note: percentual; usa-se a média}
+      - {column: final_grade, additivity: nao_aditiva, note: "vazia em matrícula trancada, cancelada ou em curso"}
+      - {column: attendance_percentage, additivity: nao_aditiva, note: "percentual; usa-se a média"}
     dimensions:
       - {dimension: aluno, via: enrollments.student_id}
       - {dimension: disciplina, via: enrollments.course_component_id}
@@ -29,12 +29,12 @@ facts:
       - {dimension: periodo_letivo, via: [enrollments.year, enrollments.term]}
     dates:
       - {column: enrollment_date, role: data_matricula}
-      - {column: completion_date, role: data_conclusao, note: vazia enquanto a matrícula não termina}
+      - {column: completion_date, role: data_conclusao, note: "vazia enquanto a matrícula não termina"}
     degenerate_dimensions:
       [enrollment_id, enrollment_status, class_section, campus, delivery_mode, failed_for_absence]
     not_measures:
-      - {column: year, reason: ano letivo, vai para a dimensão período letivo}
-      - {column: term, reason: período letivo, vai para a dimensão período letivo}
+      - {column: year, reason: "ano letivo, vai para a dimensão período letivo"}
+      - {column: term, reason: "período letivo, vai para a dimensão período letivo"}
 
 dimensions:
   - id: aluno
@@ -44,26 +44,26 @@ dimensions:
       Quem se matricula. O curso do aluno (nome, escola, turno), que vem de
       program_courses pelo course_id, fica como atributo do próprio aluno.
     not_measures:
-      - {column: entry_year, reason: ano de ingresso, atributo}
-      - {column: entry_term, reason: período de ingresso, atributo}
-      - {column: gpa, reason: média acumulada, retrato do aluno e não evento da matrícula}
-      - {column: completed_hours, reason: retrato do histórico, atributo}
-      - {column: pending_hours, reason: retrato do histórico, atributo}
-      - {column: household_members, reason: dado socioeconômico, atributo}
-      - {column: birth_year, reason: atributo do aluno}
+      - {column: entry_year, reason: "ano de ingresso, atributo"}
+      - {column: entry_term, reason: "período de ingresso, atributo"}
+      - {column: gpa, reason: "média acumulada, retrato do aluno e não evento da matrícula"}
+      - {column: completed_hours, reason: "retrato do histórico, atributo"}
+      - {column: pending_hours, reason: "retrato do histórico, atributo"}
+      - {column: household_members, reason: "dado socioeconômico, atributo"}
+      - {column: birth_year, reason: "atributo do aluno"}
   - id: disciplina
     source_table: course_components
     natural_key: course_component_id
     justification: O que é cursado; departamento e centro ficam dentro da dimensão (sem snowflake).
     not_measures:
-      - {column: lecture_hours, reason: carga horária de cadastro}
-      - {column: lab_hours, reason: carga horária de cadastro}
-      - {column: total_hours, reason: carga horária de cadastro; o cursado está em hours_attempted}
-      - {column: online_hours, reason: carga horária de cadastro}
-      - {column: lecture_credits, reason: crédito de cadastro}
-      - {column: lab_credits, reason: crédito de cadastro}
-      - {column: internship_credits, reason: crédito de cadastro}
-      - {column: max_enrollments, reason: limite de vagas, atributo}
+      - {column: lecture_hours, reason: "carga horária de cadastro"}
+      - {column: lab_hours, reason: "carga horária de cadastro"}
+      - {column: total_hours, reason: "carga horária de cadastro; o cursado está em hours_attempted"}
+      - {column: online_hours, reason: "carga horária de cadastro"}
+      - {column: lecture_credits, reason: "crédito de cadastro"}
+      - {column: lab_credits, reason: "crédito de cadastro"}
+      - {column: internship_credits, reason: "crédito de cadastro"}
+      - {column: max_enrollments, reason: "limite de vagas, atributo"}
   - id: periodo_letivo
     source_table: enrollments
     derived: true
@@ -78,8 +78,8 @@ dimensions:
     natural_key: instructor_id
     justification: Quem ministra a disciplina naquela matrícula.
     not_measures:
-      - {column: hire_year, reason: ano de admissão, atributo}
-      - {column: termination_year, reason: ano de desligamento, atributo}
+      - {column: hire_year, reason: "ano de admissão, atributo"}
+      - {column: termination_year, reason: "ano de desligamento, atributo"}
 
 out_of_model:
   - table: program_courses
@@ -90,9 +90,9 @@ out_of_model:
       Os atributos do curso entram na dimensão aluno. Se a ferramenta fizer dela
       fato ou dimensão, conta como erro.
     not_measures:
-      - {column: total_program_hours, reason: carga do curso, atributo}
-      - {column: module_hours, reason: carga do módulo, atributo}
-      - {column: module_sequence, reason: ordem do módulo}
+      - {column: total_program_hours, reason: "carga do curso, atributo"}
+      - {column: module_hours, reason: "carga do módulo, atributo"}
+      - {column: module_sequence, reason: "ordem do módulo"}
 
 date_dimension:
   required: true

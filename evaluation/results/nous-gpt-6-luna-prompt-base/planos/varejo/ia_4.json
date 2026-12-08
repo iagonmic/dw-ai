@@ -1,0 +1,243 @@
+{
+  "facts": [
+    {
+      "name": "fct_order_item",
+      "source_table": "order_items",
+      "grain": "One row per order_items source record, identified by order_item_id.",
+      "measures": [
+        "quantity",
+        "unit_price",
+        "unit_cost",
+        "line_discount",
+        "line_tax",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "quantity": "additive",
+        "unit_price": "non_additive",
+        "unit_cost": "non_additive",
+        "line_discount": "additive",
+        "line_tax": "additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_id",
+        "line_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": "product_id"
+        },
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_id"
+        },
+        {
+          "dimension": "dim_store",
+          "source_column": "store_id",
+          "dimension_key": "store_id"
+        },
+        {
+          "dimension": "dim_employee",
+          "source_column": "employee_id",
+          "dimension_key": "employee_id"
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "ship_date",
+        "delivery_date"
+      ],
+      "description": "Line-level sales fact based on order_items. Join order_items to orders on order_id to obtain order_date and the customer, store, and employee identifiers; then join those identifiers to their corresponding dimensions. Keep order_id as a degenerate dimension rather than treating each order as a separate descriptive dimension."
+    },
+    {
+      "name": "fct_order",
+      "source_table": "orders",
+      "grain": "One row per orders source record, identified by order_id.",
+      "measures": [
+        "gross_amount",
+        "discount_amount",
+        "tax_amount",
+        "shipping_amount",
+        "net_amount"
+      ],
+      "measure_additivity": {
+        "gross_amount": "additive",
+        "discount_amount": "additive",
+        "tax_amount": "additive",
+        "shipping_amount": "additive",
+        "net_amount": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_id",
+        "order_number",
+        "coupon_code"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_id"
+        },
+        {
+          "dimension": "dim_store",
+          "source_column": "store_id",
+          "dimension_key": "store_id"
+        },
+        {
+          "dimension": "dim_employee",
+          "source_column": "employee_id",
+          "dimension_key": "employee_id"
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "created_at",
+        "updated_at"
+      ],
+      "description": "Order-header fact at one row per order. Keep order identifiers and coupon_code as degenerate dimensions; retain order-level financial measures here rather than adding them to a line-level fact."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "customers",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_code",
+        "customer_name",
+        "email",
+        "phone",
+        "segment",
+        "loyalty_tier",
+        "signup_date",
+        "birth_year",
+        "gender",
+        "city",
+        "state",
+        "country",
+        "postal_code",
+        "marketing_opt_in",
+        "preferred_channel",
+        "account_status",
+        "last_purchase_date",
+        "credit_limit"
+      ],
+      "description": "Customer profile dimension keyed by customer_id. Includes descriptive profile, location, preference, and account attributes from customers; signup_date and last_purchase_date are retained as customer attributes, not treated as fact event dates."
+    },
+    {
+      "name": "dim_employee",
+      "source_table": "employees",
+      "natural_key": "employee_id",
+      "surrogate_key": "employee_key",
+      "columns": [
+        "employee_code",
+        "employee_name",
+        "role",
+        "department",
+        "store_id",
+        "manager_id",
+        "hire_date",
+        "employment_type",
+        "active"
+      ],
+      "description": "Employee dimension keyed by employee_id. Retains store_id and manager_id as source attributes; no separate manager hierarchy or store join is assumed for dimension construction."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "products",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "sku",
+        "product_name",
+        "category",
+        "subcategory",
+        "brand",
+        "color",
+        "size",
+        "unit_cost",
+        "list_price",
+        "standard_margin",
+        "launch_date",
+        "active",
+        "supplier_name",
+        "supplier_country",
+        "weight_kg",
+        "warranty_months"
+      ],
+      "description": "Product dimension keyed by product_id, containing product descriptors and catalog attributes from products. unit_cost and list_price are product-level reference attributes and are distinct from the transaction-level values in order_items."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "stores",
+      "natural_key": "store_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "store_code",
+        "store_name",
+        "channel",
+        "region",
+        "city",
+        "state",
+        "country",
+        "opened_date",
+        "manager_name",
+        "square_meters",
+        "active"
+      ],
+      "description": "Store dimension keyed by store_id, containing store identity, channel, geography, opening date, and other descriptive attributes from stores."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Shared calendar dimension for role-playing order, creation, update, shipping, and delivery dates. Populate a continuous calendar range covering the source date values."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The source profiling identifies candidate keys for customers.customer_id, employees.employee_id, order_items.order_item_id, orders.order_id, products.product_id, and stores.store_id; use these as natural keys and validate uniqueness in dbt.",
+    "The profiled relationships are treated as join evidence: orders.customer_id joins customers.customer_id, orders.store_id joins stores.store_id, orders.employee_id joins employees.employee_id, order_items.order_id joins orders.order_id, and order_items.product_id joins products.product_id.",
+    "For fct_order_item, customer_id, store_id, employee_id, and order_date are obtained through the order_items.order_id to orders.order_id join. Validate referential integrity and avoid multiplying line rows when joining orders.",
+    "The supplied numeric amount columns are kept as source measures without inferring currency scale or recalculating totals. orders.currency has one profiled value, BRL, but remains available in the source rather than being assumed as a permanent business rule.",
+    "The source profiles current attributes but do not establish history-tracking requirements. The dimensions are planned as current-state dimensions unless change history and effective dating are confirmed."
+  ],
+  "unresolved_questions": [
+    "Should customer, employee, product, and store dimensions preserve historical attribute changes using slowly changing dimension type 2, or is current-state reporting sufficient?",
+    "What are the units and exact business definitions of orders.gross_amount, orders.discount_amount, orders.tax_amount, orders.shipping_amount, orders.net_amount, order_items.unit_price, order_items.unit_cost, order_items.line_discount, order_items.line_tax, and order_items.line_total? In particular, is line_discount an amount or a rate?",
+    "Are the order-level financial measures reconciled to order_items totals, and should cancelled orders be included in financial reporting or filtered by order_status?",
+    "Do created_at and updated_at represent business events requiring separate timestamp dimensions or are date-level calendar roles sufficient?",
+    "Should return_reason be retained as a line-level descriptive attribute, and what values or rules apply when returned_flag is false?"
+  ],
+  "confidence": 0.835,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.583,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 0.958,
+    "ambiguity_control": 0.285
+  },
+  "rationale": "The dataset supports two distinct sales grains: orders has 10 distinct order_id values across 10 rows and contains header-level amounts, while order_items has 17 distinct order_item_id values and contains product-level quantities, prices, costs, discounts, taxes, and line totals. Keeping fct_order and fct_order_item separate prevents order-header amounts from being repeated across item rows. The profiled order_items.order_id to orders.order_id relationship supports adding order context to the line fact, while the declared orders.customer_id, orders.store_id, and orders.employee_id relationships support conservative joins to customer, store, and employee dimensions. products.product_id is the direct product relationship for the line fact. The fallback dim_order would place order-level measures and foreign keys in a high-cardinality dimension; instead, order_id, order_number, and coupon_code are treated as degenerate identifiers in fct_order, with order_id also retained at line grain. Source date columns are assigned to their appropriate fact roles, and customer signup_date and last_purchase_date remain profile attributes rather than being misrepresented as order events. The profiles do not establish amount units, discount semantics, history-tracking requirements, or cancellation reporting policy, so these remain explicit questions rather than inferred transformations.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "openai/gpt-6-luna",
+  "ai_response_id": "chatcmpl-dyw9yyKA9XGPdDZu7QoTU8E3ZEZqw",
+  "ai_prompt_tokens": 8029,
+  "ai_completion_tokens": 2844,
+  "ai_error": null
+}

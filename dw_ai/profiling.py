@@ -130,8 +130,17 @@ def _profile_column(
     unique_ratio = float(distinct_count / row_count) if row_count else 0.0
     lower_name = column_name.lower()
     is_numeric = any(type_name in upper_type for type_name in NUMERIC_TYPES)
-    is_temporal = any(type_name in upper_type for type_name in TEMPORAL_TYPES) or _is_temporal_name(lower_name)
-    is_identifier = lower_name == "id" or lower_name.endswith("_id") or any(hint in lower_name for hint in ID_HINTS)
+    # v0.2.0: a column is temporal only when it can feed a calendar dimension, i.e.
+    # a DATE/TIMESTAMP column or a text column with a date-like name whose values
+    # cast to DATE. Integers such as `year`/`term` and TIME-of-day columns are
+    # period or time attributes, not dates (v0.1.0 cast them to DATE and broke dbt).
+    is_temporal = _is_date_type(upper_type) or (
+        _is_temporal_name(lower_name) and "VARCHAR" in upper_type and _casts_to_date(conn, relation, column)
+    )
+    # v0.2.0: identifier hints are matched on whole name tokens, so `paid_amount`
+    # no longer counts as an identifier because it contains the letters "id".
+    name_tokens = set(lower_name.replace("__", "_").split("_"))
+    is_identifier = lower_name == "id" or lower_name.endswith("_id") or bool(name_tokens & set(ID_HINTS))
     is_candidate_key = (
         row_count > 0
         and unique_ratio >= 0.98
@@ -190,6 +199,22 @@ def _is_table_primary_key_name(table_name: str, column_name: str) -> bool:
         or lower_column in alias_keys
         or lower_column.endswith("_key")
     )
+
+
+def _is_date_type(upper_type: str) -> bool:
+    return upper_type.startswith("DATE") or upper_type.startswith("TIMESTAMP")
+
+
+def _casts_to_date(conn: duckdb.DuckDBPyConnection, relation: str, column: str) -> bool:
+    total, ok = conn.execute(
+        f"SELECT COUNT({column}), COUNT(TRY_CAST({column} AS DATE)) FROM {relation}"
+    ).fetchone()
+    return bool(total) and ok / total >= 0.9
+
+
+def is_period_name(column_name: str) -> bool:
+    """True for names such as year, term, month: period attributes, never measures."""
+    return _is_temporal_name(column_name.lower())
 
 
 def _is_temporal_name(column_name: str) -> bool:
