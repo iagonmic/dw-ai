@@ -1,0 +1,320 @@
+{
+  "facts": [
+    {
+      "name": "fct_sales_order_header",
+      "source_table": "sales_order_header",
+      "grain": "One row per sales order header.",
+      "measures": [
+        "sub_total",
+        "tax_amt",
+        "freight",
+        "total_due"
+      ],
+      "measure_additivity": {
+        "sub_total": "additive",
+        "tax_amt": "additive",
+        "freight": "additive",
+        "total_due": "additive"
+      },
+      "degenerate_dimensions": [
+        "revision_number",
+        "sales_order_number",
+        "purchase_order_number",
+        "account_number",
+        "credit_card_approval_code",
+        "online_order_flag",
+        "status"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_person",
+          "source_column": "sales_person_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_territory",
+          "source_column": "territory_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_currency_rate",
+          "source_column": "currency_rate_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "order_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "due_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "ship_date",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "due_date",
+        "ship_date",
+        "modified_date"
+      ],
+      "description": "Fact table capturing sales order header information, including financial aggregates and foreign keys to associated dimensions."
+    },
+    {
+      "name": "fct_sales_order_detail",
+      "source_table": "sales_order_detail",
+      "grain": "One row per sales order detail line item.",
+      "measures": [
+        "order_qty",
+        "unit_price",
+        "unit_price_discount",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "order_qty": "additive",
+        "unit_price": "non_additive",
+        "unit_price_discount": "non_additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "carrier_tracking_number",
+        "sales_order_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_special_offer",
+          "source_column": "special_offer_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Fact table capturing individual line items for sales orders, with quantity, pricing, and discount details."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "customer",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "person_id",
+        "store_id",
+        "territory_id",
+        "account_number"
+      ],
+      "description": "Customer dimension, linking to person or store."
+    },
+    {
+      "name": "dim_currency",
+      "source_table": "currency",
+      "natural_key": "currency_code",
+      "surrogate_key": "currency_key",
+      "columns": [
+        "name"
+      ],
+      "description": "Currency dimension."
+    },
+    {
+      "name": "dim_currency_rate",
+      "source_table": "currency_rate",
+      "natural_key": "currency_rate_id",
+      "surrogate_key": "currency_rate_key",
+      "columns": [
+        "from_currency_code",
+        "to_currency_code",
+        "average_rate",
+        "end_of_day_rate",
+        "currency_rate_date"
+      ],
+      "description": "Currency rate dimension. Note: contains measures (rates) which might be better suited for a fact table, but kept as dimension for direct lookup from sales orders."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Standard calendar date dimension."
+    },
+    {
+      "name": "dim_person",
+      "source_table": "person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "person_key",
+      "columns": [
+        "person_type",
+        "title",
+        "first_name",
+        "middle_name",
+        "last_name",
+        "suffix",
+        "email_promotion"
+      ],
+      "description": "Person dimension, representing individuals."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "product",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "name",
+        "product_number",
+        "make_flag",
+        "finished_goods_flag",
+        "color",
+        "safety_stock_level",
+        "reorder_point",
+        "standard_cost",
+        "list_price",
+        "size",
+        "size_unit_measure_code",
+        "weight_unit_measure_code",
+        "weight",
+        "days_to_manufacture",
+        "product_line",
+        "class",
+        "style",
+        "product_subcategory_id",
+        "product_model_id"
+      ],
+      "description": "Product dimension."
+    },
+    {
+      "name": "dim_product_category",
+      "source_table": "product_category",
+      "natural_key": "product_category_id",
+      "surrogate_key": "product_category_key",
+      "columns": [
+        "name"
+      ],
+      "description": "Product category dimension."
+    },
+    {
+      "name": "dim_product_subcategory",
+      "source_table": "product_subcategory",
+      "natural_key": "product_subcategory_id",
+      "surrogate_key": "product_subcategory_key",
+      "columns": [
+        "product_category_id",
+        "name"
+      ],
+      "description": "Product subcategory dimension, bridging to category."
+    },
+    {
+      "name": "dim_sales_person",
+      "source_table": "sales_person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "sales_person_key",
+      "columns": [
+        "territory_id",
+        "sales_quota",
+        "bonus",
+        "commission_pct",
+        "sales_ytd",
+        "sales_last_year"
+      ],
+      "description": "Sales person dimension. Corrected from fallback which modeled this as a fact table."
+    },
+    {
+      "name": "dim_sales_territory",
+      "source_table": "sales_territory",
+      "natural_key": "territory_id",
+      "surrogate_key": "sales_territory_key",
+      "columns": [
+        "name",
+        "country_region_code",
+        "territory_group",
+        "sales_ytd",
+        "sales_last_year",
+        "cost_ytd",
+        "cost_last_year"
+      ],
+      "description": "Sales territory dimension. Corrected from fallback which modeled this as a fact table."
+    },
+    {
+      "name": "dim_special_offer",
+      "source_table": "special_offer",
+      "natural_key": "special_offer_id",
+      "surrogate_key": "special_offer_key",
+      "columns": [
+        "description",
+        "discount_pct",
+        "type",
+        "category",
+        "min_qty",
+        "max_qty"
+      ],
+      "description": "Special offer dimension."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "store",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "name",
+        "sales_person_id"
+      ],
+      "description": "Store dimension."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The `sales_person` and `sales_territory` tables are dimensions, not fact tables, despite the fallback plan modeling them as facts. They contain descriptive attributes and slowly changing metrics, fitting the dimension role better.",
+    "The `currency_rate` table is modeled as a dimension (`dim_currency_rate`) to simplify the link from `fct_sales_order_header`, although it contains measures (`average_rate`, `end_of_day_rate`) and a date, which could justify a fact table (`fct_currency_rate`).",
+    "The `customer` table acts as a hub, linking to either `person` or `store`. The `person_id` and `store_id` columns are mutually exclusive based on null rates (3.5% null for person, 93% null for store).",
+    "The `sales_order_header` table has a `currency_rate_id` column with a 44% non-null rate, indicating that currency conversion is applied to some orders.",
+    "The `status` column in `sales_order_header` has a single distinct value (5), suggesting all orders are in the same status or the data is filtered.",
+    "The `discontinued_date` column in `product` is entirely null, indicating no products are discontinued in the current dataset."
+  ],
+  "unresolved_questions": [
+    "Should `dim_currency_rate` be refactored into a fact table (`fct_currency_rate`) to better handle the temporal nature of exchange rates and allow for additive measures? The current dimension approach is simpler but less flexible for rate analysis.",
+    "How should the `sales_order_id` in `fct_sales_order_detail` be handled? It is modeled as a degenerate dimension, but it could also be a foreign key to `fct_sales_order_header` if a strict star schema is desired. The current approach avoids a fact-to-fact join.",
+    "What is the exact relationship between `customer.person_id` and `person.business_entity_id`? The null rates suggest a customer is either a person or a store. Should this be enforced in the ETL?",
+    "The `sales_person_id` in `sales_order_header` has an 88% null rate. Should this be a default or unknown dimension member, or is it intentionally sparse?",
+    "The `credit_card_id` and `credit_card_approval_code` in `sales_order_header` are excluded from the dimension model. Should a `dim_credit_card` be created for PCI compliance or analytical needs?"
+  ],
+  "confidence": 0.915,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.949,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.255
+  },
+  "rationale": "The dimensional model is designed around the core sales process, with `fct_sales_order_header` and `fct_sales_order_detail` as the primary fact tables. Dimensions are derived from source tables that provide descriptive context: `dim_customer`, `dim_product`, `dim_sales_person`, `dim_sales_territory`, `dim_date`, etc. The fallback plan incorrectly modeled `sales_person` and `sales_territory` as fact tables. These are classic dimension tables representing salespeople and regions. The corrected model moves them to the dimension list. The fallback plan omitted several key dimension links from `fct_sales_order_header`, specifically `dim_sales_person`, `dim_sales_territory`, `dim_currency_rate`, and multiple roles for `dim_date`. These have been added to provide a complete analytical context for sales orders. The `currency_rate` table is kept as a dimension (`dim_currency_rate`) to maintain the direct lookup pattern from the source, acknowledging the trade-off in analytical power for rate trends. Degenerate dimensions are used for attributes that are highly granular or specific to the transaction, such as `carrier_tracking_number`, `sales_order_number`, and `credit_card_approval_code`. The `dim_date` dimension is included to support time-based analysis on order, due, and ship dates. The model prioritizes a balanced star schema, avoiding unnecessary snowflaking while preserving natural hierarchies (e.g., Product -> Subcategory -> Category).",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796757914-qYBa3EnISv9O4386OIlq",
+  "ai_prompt_tokens": 13654,
+  "ai_completion_tokens": 10168,
+  "ai_error": null
+}

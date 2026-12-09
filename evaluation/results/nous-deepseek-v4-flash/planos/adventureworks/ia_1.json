@@ -1,0 +1,334 @@
+{
+  "facts": [
+    {
+      "name": "fct_sales_order_header",
+      "source_table": "sales_order_header",
+      "grain": "One row per sales order header.",
+      "measures": [
+        "sub_total",
+        "tax_amt",
+        "freight",
+        "total_due"
+      ],
+      "measure_additivity": {
+        "sub_total": "additive",
+        "tax_amt": "additive",
+        "freight": "additive",
+        "total_due": "additive"
+      },
+      "degenerate_dimensions": [
+        "revision_number",
+        "sales_order_number",
+        "purchase_order_number",
+        "account_number",
+        "credit_card_approval_code",
+        "ship_method_id",
+        "bill_to_address_id",
+        "ship_to_address_id",
+        "credit_card_id",
+        "status",
+        "online_order_flag"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_person",
+          "source_column": "sales_person_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_territory",
+          "source_column": "territory_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_currency_rate",
+          "source_column": "currency_rate_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "due_date",
+        "ship_date"
+      ],
+      "description": "Fact table capturing order-level metrics and dimensions for each sales order header."
+    },
+    {
+      "name": "fct_sales_order_detail",
+      "source_table": "sales_order_detail",
+      "grain": "One row per sales order detail line.",
+      "measures": [
+        "order_qty",
+        "unit_price",
+        "unit_price_discount",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "order_qty": "additive",
+        "unit_price": "non_additive",
+        "unit_price_discount": "non_additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "carrier_tracking_number",
+        "sales_order_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_person",
+          "source_column": "sales_person_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_territory",
+          "source_column": "territory_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_currency_rate",
+          "source_column": "currency_rate_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_special_offer",
+          "source_column": "special_offer_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "due_date",
+        "ship_date"
+      ],
+      "description": "Fact table capturing line-item-level metrics and dimensions for each sales order detail, including inherited header context."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_currency",
+      "source_table": "currency",
+      "natural_key": "currency_code",
+      "surrogate_key": "currency_key",
+      "columns": [
+        "currency_code",
+        "name"
+      ],
+      "description": "Currency dimension containing ISO currency codes and names."
+    },
+    {
+      "name": "dim_currency_rate",
+      "source_table": "currency_rate",
+      "natural_key": "currency_rate_id",
+      "surrogate_key": "currency_rate_key",
+      "columns": [
+        "from_currency_code",
+        "to_currency_code",
+        "average_rate",
+        "end_of_day_rate",
+        "currency_rate_date"
+      ],
+      "description": "Currency rate dimension providing exchange rates for sales transactions."
+    },
+    {
+      "name": "dim_customer",
+      "source_table": "customer",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "person_id",
+        "store_id",
+        "territory_id",
+        "account_number"
+      ],
+      "description": "Customer dimension linking to person, store, and territory."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar date dimension for temporal analysis."
+    },
+    {
+      "name": "dim_person",
+      "source_table": "person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "person_key",
+      "columns": [
+        "person_type",
+        "title",
+        "first_name",
+        "middle_name",
+        "last_name",
+        "suffix",
+        "email_promotion"
+      ],
+      "description": "Person dimension containing individual customer or employee details."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "product",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "name",
+        "product_number",
+        "make_flag",
+        "finished_goods_flag",
+        "color",
+        "safety_stock_level",
+        "reorder_point",
+        "standard_cost",
+        "list_price",
+        "size",
+        "size_unit_measure_code",
+        "weight_unit_measure_code",
+        "weight",
+        "days_to_manufacture",
+        "product_line",
+        "class",
+        "style",
+        "product_subcategory_id",
+        "product_model_id",
+        "sell_start_date",
+        "sell_end_date"
+      ],
+      "description": "Product dimension with attributes like category, cost, and pricing."
+    },
+    {
+      "name": "dim_product_category",
+      "source_table": "product_category",
+      "natural_key": "product_category_id",
+      "surrogate_key": "product_category_key",
+      "columns": [
+        "name"
+      ],
+      "description": "Product category dimension (e.g., Bikes, Components)."
+    },
+    {
+      "name": "dim_product_subcategory",
+      "source_table": "product_subcategory",
+      "natural_key": "product_subcategory_id",
+      "surrogate_key": "product_subcategory_key",
+      "columns": [
+        "product_category_id",
+        "name"
+      ],
+      "description": "Product subcategory dimension linked to category."
+    },
+    {
+      "name": "dim_sales_person",
+      "source_table": "sales_person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "sales_person_key",
+      "columns": [
+        "territory_id",
+        "sales_quota",
+        "bonus",
+        "commission_pct",
+        "sales_ytd",
+        "sales_last_year"
+      ],
+      "description": "Sales person dimension with quota and commission attributes."
+    },
+    {
+      "name": "dim_sales_territory",
+      "source_table": "sales_territory",
+      "natural_key": "territory_id",
+      "surrogate_key": "sales_territory_key",
+      "columns": [
+        "name",
+        "country_region_code",
+        "territory_group",
+        "sales_ytd",
+        "sales_last_year",
+        "cost_ytd",
+        "cost_last_year"
+      ],
+      "description": "Sales territory dimension with regional grouping and YTD metrics."
+    },
+    {
+      "name": "dim_special_offer",
+      "source_table": "special_offer",
+      "natural_key": "special_offer_id",
+      "surrogate_key": "special_offer_key",
+      "columns": [
+        "description",
+        "discount_pct",
+        "type",
+        "category",
+        "min_qty",
+        "max_qty"
+      ],
+      "description": "Special offer dimension with discount and eligibility details."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "store",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "name",
+        "sales_person_id"
+      ],
+      "description": "Store dimension for reseller customers."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "This model was generated from schema, profiling statistics, and bounded samples.",
+    "Review grains, measures, and relationship tests before using the dbt project in production.",
+    "`sales_order_header` and `sales_order_detail` are event fact tables at different grains.",
+    "`currency_rate` is treated as a dimension (as in the fallback plan) to simplify integration with sales facts, rather than a fact table.",
+    "`sales_person` and `sales_territory` are dimensions, not facts, as they describe entities rather than events.",
+    "`modified_date` columns are audit timestamps and are excluded from `date_columns`.",
+    "`fct_sales_order_detail` inherits its date columns and header-level dimensions (`customer`, `sales_person`, `territory`, `currency_rate`) from `sales_order_header` to ensure a complete dimensional context for each line item.",
+    "`ship_method_id`, `bill_to_address_id`, `ship_to_address_id`, `credit_card_id` are treated as degenerate dimensions in `fct_sales_order_header` because no corresponding source tables were profiled."
+  ],
+  "unresolved_questions": [
+    "Is `currency_rate` truly a dimension or a fact? I have chosen dimension (following the fallback plan) for pragmatic integration with sales facts, but this should be validated against business usage.",
+    "Are `sales_person` and `sales_territory` slowly changing dimensions? The profile shows `modified_date` columns, suggesting Type 1 or Type 2 SCD support might be needed.",
+    "Are there any missing dimensions for `ship_method`, `address`, `credit_card`, `product_model`? These are referenced by foreign keys but no source tables were provided in the profile.",
+    "Should `status` and `online_order_flag` be grouped into a junk dimension? They are currently degenerate dimensions."
+  ],
+  "confidence": 0.907,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.949,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 0.942,
+    "ambiguity_control": 0.315
+  },
+  "rationale": "The model is designed around the core sales process, with `fct_sales_order_header` and `fct_sales_order_detail` capturing order and line-item events. Dimensions are created for all core business entities (`customer`, `product`, `person`, `store`, `territory`, `special_offer`, `currency`, `currency_rate`). `sales_person` and `sales_territory` are correctly classified as dimensions, as they describe the sales organization structure and personnel, not transactional events. The fallback plan's inclusion of `modified_date` in fact `date_columns` is corrected; these are audit timestamps and not business dates. The fallback plan's `fct_sales_order_detail` lacked header-level dimensions. This plan explicitly includes `customer`, `sales_person`, `territory`, and `currency_rate` in the detail fact to ensure it is independently analyzable. Measure additivity is assigned based on Kimball rules: unit prices and rates are non_additive; quantities and monetary totals are additive. Conservative joins are assumed where relationships are not explicitly profiled (e.g., `customer` to `person`, `customer` to `store`).",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796736372-5zTp5AH8YxPxDBKLHPCJ",
+  "ai_prompt_tokens": 13922,
+  "ai_completion_tokens": 17018,
+  "ai_error": null
+}

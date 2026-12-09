@@ -216,3 +216,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Cenários públicos grandes (baixar com scripts/download_*.py)
+test_data/adventureworks_sales/
+test_data/olist/

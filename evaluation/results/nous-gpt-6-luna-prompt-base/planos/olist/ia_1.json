@@ -1,0 +1,239 @@
+{
+  "facts": [
+    {
+      "name": "fct_olist_order_items",
+      "source_table": "olist_order_items_dataset",
+      "grain": "One row per order line in olist_order_items_dataset, identified by the combination of order_id and order_item_id.",
+      "measures": [
+        "price",
+        "freight_value"
+      ],
+      "measure_additivity": {
+        "price": "additive",
+        "freight_value": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_id",
+        "order_item_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_olist_products",
+          "source_column": "product_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_olist_sellers",
+          "source_column": "seller_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "shipping_limit_date",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "shipping_limit_date"
+      ],
+      "description": "Order-line fact retaining the source row grain. price and freight_value are additive across lines; avoid joining this fact directly to payment or review rows at order grain because those joins can multiply line measures."
+    },
+    {
+      "name": "fct_olist_order_payments",
+      "source_table": "olist_order_payments_dataset",
+      "grain": "One row per payment record in olist_order_payments_dataset, identified by order_id and payment_sequential.",
+      "measures": [
+        "payment_value",
+        "payment_installments"
+      ],
+      "measure_additivity": {
+        "payment_value": "additive",
+        "payment_installments": "non_additive"
+      },
+      "degenerate_dimensions": [
+        "order_id",
+        "payment_sequential",
+        "payment_type"
+      ],
+      "dimensions": [],
+      "date_columns": [],
+      "description": "Payment fact at payment-record grain. payment_value is additive across payment records. payment_installments is retained as a numeric attribute but should not be summed; payment_sequential identifies a payment sequence rather than a quantity."
+    },
+    {
+      "name": "fct_olist_order_reviews",
+      "source_table": "olist_order_reviews_dataset",
+      "grain": "One row per review record in olist_order_reviews_dataset, identified by review_id.",
+      "measures": [
+        "review_score"
+      ],
+      "measure_additivity": {
+        "review_score": "non_additive"
+      },
+      "degenerate_dimensions": [
+        "review_id",
+        "order_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_date",
+          "source_column": "review_creation_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "review_answer_timestamp",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "review_creation_date",
+        "review_answer_timestamp"
+      ],
+      "description": "Review fact at review-record grain. Keep review_score non-additive; review_comment_title and review_comment_message are sparse text attributes and are not proposed as measures."
+    },
+    {
+      "name": "fct_olist_orders",
+      "source_table": "olist_orders_dataset",
+      "grain": "One row per order in olist_orders_dataset, identified by order_id.",
+      "measures": [],
+      "measure_additivity": {},
+      "degenerate_dimensions": [
+        "order_id",
+        "order_status"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_olist_customers",
+          "source_column": "customer_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "order_purchase_timestamp",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "order_approved_at",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "order_delivered_carrier_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "order_delivered_customer_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "order_estimated_delivery_date",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "order_purchase_timestamp",
+        "order_approved_at",
+        "order_delivered_carrier_date",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "description": "Order-level lifecycle fact. The source has one row per order, and its status and lifecycle timestamps support order counts and date-based analysis. Use separate role-playing references to dim_date for each timestamp."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Generated calendar dimension for date-based reporting. Timestamp columns in facts should reference this dimension using their calendar date; retain the original timestamp in the fact when time-of-day analysis is needed."
+    },
+    {
+      "name": "dim_olist_customers",
+      "source_table": "olist_customers_dataset",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_id",
+        "customer_unique_id",
+        "customer_zip_code_prefix",
+        "customer_city",
+        "customer_state"
+      ],
+      "description": "Customer dimension at customer_id grain, joined to orders through the shared customer_id field. customer_unique_id is retained as a distinct customer-level identifier, but is not assumed to be unique in this source."
+    },
+    {
+      "name": "dim_olist_products",
+      "source_table": "olist_products_dataset",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "product_id",
+        "product_category_name",
+        "product_name_lenght",
+        "product_description_lenght",
+        "product_photos_qty",
+        "product_weight_g",
+        "product_length_cm",
+        "product_height_cm",
+        "product_width_cm"
+      ],
+      "description": "Product dimension joined from order lines using product_id. Retains the source category name and product attributes; the category translation table is not joined without validation of its key behavior."
+    },
+    {
+      "name": "dim_olist_sellers",
+      "source_table": "olist_sellers_dataset",
+      "natural_key": "seller_id",
+      "surrogate_key": "seller_key",
+      "columns": [
+        "seller_id",
+        "seller_zip_code_prefix",
+        "seller_city",
+        "seller_state"
+      ],
+      "description": "Seller dimension joined from order lines using seller_id."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "Shared identifiers indicate intended joins: olist_orders_dataset.customer_id to olist_customers_dataset.customer_id, olist_order_items_dataset.product_id to olist_products_dataset.product_id, and olist_order_items_dataset.seller_id to olist_sellers_dataset.seller_id. Validate uniqueness and referential integrity before production use.",
+    "The source profiles show one distinct order_id per row in olist_orders_dataset, while olist_order_items_dataset contains multiple rows per order; the order-line grain therefore uses order_id with order_item_id.",
+    "The date dimension represents calendar dates derived from timestamp columns. Timestamp precision and original timestamp fields should be retained in the facts if time-of-day reporting is required.",
+    "price and freight_value are treated as additive order-line amounts, and payment_value as an additive payment-record amount. Do not combine these measures across facts with differing grains without first aggregating to a common grain.",
+    "The listed source tables and columns are preserved as identifiers; generated surrogate-key names are model fields rather than source columns."
+  ],
+  "unresolved_questions": [
+    "olist_geolocation_dataset has 1,000,163 rows but only 19,015 distinct geolocation_zip_code_prefix values. What deduplication or aggregation rule should select coordinates and location labels before joining by postal prefix?",
+    "Should product_category_name_translation be joined to olist_products_dataset on product_category_name? Validate uniqueness, unmatched categories, and whether English labels should be added to the product dimension.",
+    "olist_customers_dataset has 99,441 customer_id values but 96,096 customer_unique_id values. Should customer_unique_id define a higher-level person or household dimension, and what customer-level reporting grain is intended?",
+    "olist_order_reviews_dataset has 98,673 distinct order_id values and 98,410 distinct review_id values. Can an order have multiple review records, and should analysis retain review-record grain or select one review per order?"
+  ],
+  "confidence": 0.721,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.25,
+    "source_coverage": 0.778,
+    "fact_definition_quality": 0.92,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.355
+  },
+  "rationale": "The model separates facts according to observed source grains rather than joining all order-related tables together. olist_order_items_dataset has 112,650 rows and 98,666 distinct order_id values, so it is modeled at order-line grain with product_id and seller_id links and additive price and freight_value measures. olist_order_payments_dataset has 103,886 rows and 99,440 distinct order_id values, so it remains a separate payment-record fact; joining it directly to order lines could multiply amounts. olist_orders_dataset has 99,441 rows and 99,441 distinct order_id values, supporting an order-level lifecycle fact with customer_id and five timestamp roles. olist_order_reviews_dataset is modeled separately because its review_id and order_id counts do not establish a one-review-per-order relationship. Customer, product, and seller dimensions use the corresponding source identifiers as natural keys. olist_geolocation_dataset is excluded as a directly joined dimension because its postal-prefix values repeat extensively. product_category_name_translation is also excluded pending validation of its category-key join. A generated date dimension supports the timestamp fields without conflating their different business roles.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "openai/gpt-6-luna",
+  "ai_response_id": "chatcmpl-eCVsoJaswCa0pnSqx7BJEZJUkcqYO",
+  "ai_prompt_tokens": 5977,
+  "ai_completion_tokens": 3557,
+  "ai_error": null
+}

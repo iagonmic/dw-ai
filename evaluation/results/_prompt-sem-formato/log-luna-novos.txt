@@ -1,0 +1,64 @@
+Uninstalled 1 package in 0.87ms
+Installed 1 package in 1ms
+== varejo
+   ia_1: reaproveitada da resposta salva · ok
+   ia_2: reaproveitada da resposta salva · ok
+   ia_3: reaproveitada da resposta salva · ok
+   ia_4: reaproveitada da resposta salva · ok
+   ia_5: reaproveitada da resposta salva · ok
+   deterministico: F1 médio 0.78, correções 21, erros 0
+   ia_1: F1 médio 0.93, correções 9, erros 0
+   ia_2: F1 médio 0.86, correções 15, erros 0
+   ia_3: F1 médio 0.85, correções 17, erros 0
+   ia_4: F1 médio 0.86, correções 13, erros 0
+   ia_5: F1 médio 0.93, correções 9, erros 0
+== universidade
+   ia_1: reaproveitada da resposta salva · ok
+   ia_2: reaproveitada da resposta salva · ok
+   ia_3: reaproveitada da resposta salva · ok
+   ia_4: reaproveitada da resposta salva · ok
+   ia_5: reaproveitada da resposta salva · ok
+   deterministico: F1 médio 0.90, correções 9, erros 0
+   ia_1: F1 médio 0.93, correções 4, erros 0
+   ia_2: F1 médio 0.93, correções 7, erros 0
+   ia_3: F1 médio 0.93, correções 7, erros 0
+   ia_4: F1 médio 0.89, correções 8, erros 5
+   ia_5: F1 médio 0.93, correções 7, erros 0
+== saude
+   ia_1: reaproveitada da resposta salva · ok
+   ia_2: reaproveitada da resposta salva · ok
+   ia_3: reaproveitada da resposta salva · ok
+   ia_4: reaproveitada da resposta salva · ok
+   ia_5: reaproveitada da resposta salva · ok
+   deterministico: F1 médio 0.85, correções 49, erros 0
+   ia_1: F1 médio 0.92, correções 33, erros 0
+   ia_2: F1 médio 0.84, correções 45, erros 2
+   ia_3: F1 médio 0.88, correções 37, erros 0
+   ia_4: F1 médio 0.93, correções 13, erros 0
+   ia_5: F1 médio 0.98, correções 29, erros 0
+== adventureworks
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: ok
+   deterministico: F1 médio 0.45, correções 53, erros 0
+   ia_1: F1 médio 0.62, correções 37, erros 0
+   ia_2: F1 médio 0.61, correções 36, erros 0
+   ia_3: F1 médio 0.66, correções 37, erros 0
+   ia_4: F1 médio 0.68, correções 36, erros 0
+   ia_5: F1 médio 0.65, correções 43, erros 0
+== olist
+   ia_1: ok
+   ia_2: FALHOU (The AI provider returned JSON that does not match the dimensional-model schema.)
+   ia_3: ok
+   ia_4: FALHOU (The AI provider returned JSON that does not match the dimensional-model schema.)
+   ia_5: FALHOU (The AI provider returned JSON that does not match the dimensional-model schema.)
+   deterministico: F1 médio 0.64, correções 19, erros 0
+   ia_1: F1 médio 0.83, correções 13, erros 3
+   ia_2: F1 médio 0.64, correções 19, erros 0
+   ia_3: F1 médio 0.84, correções 12, erros 2
+   ia_4: F1 médio 0.64, correções 19, erros 0
+   ia_5: F1 médio 0.64, correções 19, erros 0
+
+Resultados em evaluation/results/nous-gpt-6-luna

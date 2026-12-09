@@ -137,6 +137,37 @@ SYSTEM_PROMPT_BASE = (
 )
 
 
+OUTPUT_FORMAT = {
+    "facts": [
+        {
+            "name": "fct_<name>",
+            "source_table": "<source table>",
+            "grain": "<one row per ...>",
+            "measures": ["<numeric column of source_table>"],
+            "measure_additivity": {"<measure column>": "additive | semi_additive | non_additive"},
+            "degenerate_dimensions": ["<column of source_table>"],
+            "dimensions": [{"dimension": "<name of a dimension listed below>", "source_column": "<column of source_table>"}],
+            "date_columns": ["<date column of source_table>"],
+            "description": "<text>",
+        }
+    ],
+    "dimensions": [
+        {
+            "name": "dim_<name>",
+            "source_table": "<source table>",
+            "natural_key": "<column of source_table>",
+            "surrogate_key": "<name>_key",
+            "columns": ["<column of source_table>"],
+            "description": "<text>",
+        }
+    ],
+    "date_dimension": "true | false",
+    "assumptions": ["<text>"],
+    "unresolved_questions": ["<text>"],
+    "rationale": "<text>",
+}
+
+
 def build_messages(profile: DatasetProfile, fallback: ModelPlan, kimball_guidance: bool = True) -> list[dict[str, str]]:
     """System and user messages sent to every provider (identical across models)."""
     system = SYSTEM_PROMPT_BASE + (" " + MODELLING_GUIDANCE if kimball_guidance else "")
@@ -145,6 +176,10 @@ def build_messages(profile: DatasetProfile, fallback: ModelPlan, kimball_guidanc
             "dataset_profile": _compact_profile(profile),
             "fallback_plan": _plan_payload(fallback),
             "output_language": "English",
+            # v0.2.0: the exact answer shape. Before, the only example was the fallback plan,
+            # and when it had no fact-to-dimension links (Olist) every model wrote the links
+            # as plain strings and the answer was rejected. Format only, no modelling advice.
+            "output_format": OUTPUT_FORMAT,
             "required_keys": [
                 "facts",
                 "dimensions",

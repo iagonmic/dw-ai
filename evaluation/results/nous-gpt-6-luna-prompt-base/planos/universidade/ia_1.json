@@ -3,7 +3,7 @@
     {
       "name": "fct_enrollment",
       "source_table": "enrollments",
-      "grain": "One row per source enrollment record, identified by enrollment_id.",
+      "grain": "One row per enrollment_id in enrollments.",
       "measures": [
         "final_grade",
         "attendance_percentage",
@@ -17,8 +17,6 @@
       "degenerate_dimensions": [
         "enrollment_id",
         "enrollment_status",
-        "year",
-        "term",
         "class_section",
         "campus",
         "delivery_mode",
@@ -28,24 +26,24 @@
         {
           "dimension": "dim_student",
           "source_column": "student_id",
-          "dimension_key": "student_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_course_component",
           "source_column": "course_component_id",
-          "dimension_key": "course_component_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_instructor",
           "source_column": "instructor_id",
-          "dimension_key": "instructor_id"
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "enrollment_date",
         "completion_date"
       ],
-      "description": "Enrollment performance and participation fact sourced from enrollments. Retain one row per enrollment_id, including records with null final_grade or completion_date."
+      "description": "Enrollment-level fact table retaining enrollment outcomes, attendance, attempted hours, and enrollment context. Use enrollment_date and completion_date as separate role-playing references to dim_date."
     }
   ],
   "dimensions": [
@@ -76,7 +74,23 @@
         "exclude_from_evaluation",
         "active"
       ],
-      "description": "Course component attributes sourced from course_components. course_component_id is the candidate natural key and joins to enrollments.course_component_id."
+      "description": "Course component attributes from course_components, keyed by course_component_id. Hours, credits, and max_enrollments describe the component and are treated as dimension attributes rather than enrollment-level measures."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Generated calendar dimension for enrollment_date and completion_date, with one row per calendar day."
     },
     {
       "name": "dim_instructor",
@@ -99,7 +113,7 @@
         "workload",
         "email"
       ],
-      "description": "Instructor attributes sourced from instructors. instructor_id is the candidate natural key and joins to enrollments.instructor_id."
+      "description": "Instructor attributes from instructors, keyed by instructor_id and linked to enrollments through enrollments.instructor_id."
     },
     {
       "name": "dim_student",
@@ -130,38 +144,22 @@
         "home_state",
         "origin_country"
       ],
-      "description": "Student attributes sourced from students. student_id is the candidate natural key and joins to enrollments.student_id. The available profile does not establish historical versions of these attributes."
-    },
-    {
-      "name": "dim_date",
-      "source_table": null,
-      "natural_key": "date_day",
-      "surrogate_key": "date_key",
-      "columns": [
-        "date_day",
-        "year",
-        "quarter",
-        "month",
-        "month_name",
-        "day_of_month",
-        "day_of_week"
-      ],
-      "description": "Calendar dimension for role-playing joins from enrollment_date and completion_date in fct_enrollment."
+      "description": "Student attributes from students, keyed by student_id and linked to enrollments through enrollments.student_id. Progress and GPA fields reflect the source's observed student record; their historical behavior is not established."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "The candidate keys reported for enrollments.enrollment_id, students.student_id, instructors.instructor_id, and course_components.course_component_id are unique within the profiled data and should be tested in dbt.",
-    "The declared relationships from enrollments to students, instructors, and course_components are used as dimension joins; unmatched foreign keys should be preserved and handled with an unknown dimension member.",
-    "final_grade and attendance_percentage are treated as non-additive rates or scores; hours_attempted is treated as additive across enrollment records.",
-    "Student and instructor attributes are modeled as current descriptive attributes because no effective-date or history columns are provided.",
-    "enrollment_status, year, term, class_section, campus, delivery_mode, and failed_for_absence are retained directly on the fact as descriptive or degenerate attributes rather than assigned unsupported dimension keys."
+    "enrollments.enrollment_id is the fact grain because it is profiled as unique and a candidate key.",
+    "The profiled relationships from enrollments.student_id, enrollments.course_component_id, and enrollments.instructor_id to their matching source keys are used as direct dimension joins.",
+    "final_grade and attendance_percentage are non-additive; report them using appropriate averages or other defined calculations rather than summing them. hours_attempted is treated as additive across enrollment records.",
+    "Enrollment context fields are retained on the fact as degenerate dimensions; no separate source tables for these attributes are provided.",
+    "Dimension attributes are modeled from the available current source rows. No effective dates or history are provided to support slowly changing dimension behavior."
   ],
   "unresolved_questions": [
-    "Should student and instructor attributes be historized, and if so, what source fields define their effective dates?",
-    "Can program_courses be joined safely to an enrollment or course component? Its course_component_id has five distinct values across six rows, so a direct join may multiply enrollment facts; no confirmed unique key or complete composite relationship is provided.",
-    "Does completion_date represent a meaningful date for every enrollment outcome, or should it remain null for incomplete or non-completed enrollments?",
-    "Are final_grade and attendance_percentage comparable across components and terms, and what are their valid scales and aggregation rules?"
+    "Should student attributes such as gpa, completed_hours, pending_hours, and student_status be historized? The profile does not establish whether these values are current snapshots or enrollment-time values.",
+    "Should the relationship between program_courses and course_components be used for course or program reporting? program_courses contains six rows but only five distinct course_component_id values, so joining it to enrollment facts could duplicate enrollment rows; no enrollment-level course_id or program key is available to establish a safe join.",
+    "What aggregation is intended for final_grade and attendance_percentage, and are records with null final_grade incomplete, not yet graded, or otherwise unavailable?",
+    "Does hours_attempted represent hours for this enrollment attempt, and is summing it across enrollment records the intended reporting behavior?"
   ],
   "confidence": 0.813,
   "confidence_breakdown": {
@@ -171,12 +169,12 @@
     "reference_consistency": 1.0,
     "ambiguity_control": 0.43
   },
-  "rationale": "enrollments is the appropriate transaction fact because it has one candidate key, enrollment_id, and contains outcome and participation measures alongside student_id, course_component_id, and instructor_id. The profile provides explicit high-confidence relationships from those three columns to students.student_id, course_components.course_component_id, and instructors.instructor_id, supporting conservative dimension joins. course_components.course_component_id and the student and instructor identifiers are candidate keys in their respective source tables, so they provide defensible natural keys for dimensions. enrollment_date and completion_date are DATE columns and are modeled as separate roles over one dim_date. program_courses is not included as a directly joined dimension: it has six rows but only five distinct course_component_id values, and the available evidence does not establish a unique row per component or a safe join grain. Its course_id and program_structure_id may describe useful program context, but their relationships to enrollments are not sufficiently established to avoid fanout.",
+  "rationale": "enrollments is the clearest fact source: enrollment_id is unique across its 10 profiled rows, and final_grade, attendance_percentage, and hours_attempted are enrollment-level numeric outcomes. The profiled relationships support direct joins from enrollments.student_id to students.student_id, enrollments.course_component_id to course_components.course_component_id, and enrollments.instructor_id to instructors.instructor_id. enrollment_date and completion_date are DATE columns, so a shared dim_date is appropriate with separate roles for the two dates. course_components has a unique course_component_id and supplies descriptive component attributes. instructors and students each have unique profiled identifiers suitable as natural keys. program_courses is not added as a fact dimension: although it shares course_component_id with course_components, its six rows include only five distinct component IDs, and enrollments has no course_id or program key to constrain that join. A join could therefore fan out enrollment facts. enrollment_id and the categorical enrollment context are retained on the fact rather than introducing unsupported dimensions. The profile does not establish historical tracking or intended aggregation for the student snapshot attributes or outcome measures.",
   "generation_method": "ai",
   "ai_provider": "Nous Portal",
   "ai_model": "openai/gpt-6-luna",
-  "ai_response_id": "chatcmpl-oC0BBEq2elZtTn0aQpQ9uykD3LpqE",
-  "ai_prompt_tokens": 7882,
-  "ai_completion_tokens": 2660,
+  "ai_response_id": "chatcmpl-wS0EgMCSlEdfPaWxZ64RmKhfs8Ub6",
+  "ai_prompt_tokens": 8106,
+  "ai_completion_tokens": 2310,
   "ai_error": null
 }

@@ -3,24 +3,22 @@
     {
       "name": "fct_enrollment",
       "source_table": "enrollments",
-      "grain": "One row per source enrollment record, identified by enrollment_id.",
+      "grain": "One row per enrollment source record, identified by enrollment_id.",
       "measures": [
         "final_grade",
         "attendance_percentage",
-        "hours_attempted",
-        "enrollment_count"
+        "hours_attempted"
       ],
       "measure_additivity": {
         "final_grade": "non_additive",
         "attendance_percentage": "non_additive",
-        "hours_attempted": "additive",
-        "enrollment_count": "additive"
+        "hours_attempted": "additive"
       },
       "degenerate_dimensions": [
         "enrollment_id",
+        "enrollment_status",
         "year",
         "term",
-        "enrollment_status",
         "class_section",
         "campus",
         "delivery_mode",
@@ -30,24 +28,34 @@
         {
           "dimension": "dim_student",
           "source_column": "student_id",
-          "dimension_key": "student_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_course_component",
           "source_column": "course_component_id",
-          "dimension_key": "course_component_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_instructor",
           "source_column": "instructor_id",
-          "dimension_key": "instructor_key"
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "enrollment_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "completion_date",
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "enrollment_date",
         "completion_date"
       ],
-      "description": "Enrollment outcome and participation fact at the enrollment record grain. final_grade and attendance_percentage are non-additive; hours_attempted is additive. enrollment_count is a row-count measure."
+      "description": "Enrollment-level fact containing student outcomes, attendance, and attempted hours. enrollment_id identifies the source event; enrollment_date and completion_date are separate roles of the calendar dimension."
     }
   ],
   "dimensions": [
@@ -78,7 +86,7 @@
         "exclude_from_evaluation",
         "active"
       ],
-      "description": "Course-component descriptive dimension keyed by course_component_id. Includes component workload, credit, organization, capacity, and status attributes."
+      "description": "Course component descriptor keyed by course_component_id. Includes the source's component, academic unit, department, center, capacity, hours, and credits attributes."
     },
     {
       "name": "dim_instructor",
@@ -101,7 +109,7 @@
         "workload",
         "email"
       ],
-      "description": "Instructor descriptive dimension keyed by instructor_id. The employment and organization attributes are modeled as descriptive attributes; historical change tracking is not established by the available profile."
+      "description": "Instructor descriptor keyed by instructor_id. Treat employment and organizational fields as source-state attributes; no effective dates are available to construct historical versions."
     },
     {
       "name": "dim_student",
@@ -124,15 +132,12 @@
         "student_status",
         "admission_type",
         "household_members",
-        "completed_hours",
-        "pending_hours",
-        "gpa",
         "birth_year",
         "income_band",
         "home_state",
         "origin_country"
       ],
-      "description": "Student descriptive dimension keyed by student_id. Includes enrollment-program context and student attributes; several attributes may change over time, but no effective dates are available to establish historical versions."
+      "description": "Student descriptor keyed by student_id. Retains the source's demographic, admission, status, and program identifiers; does not treat current academic totals as descriptive attributes."
     },
     {
       "name": "dim_date",
@@ -148,39 +153,40 @@
         "day_of_month",
         "day_of_week"
       ],
-      "description": "Calendar dimension for the enrollment_date and completion_date roles in fct_enrollment. A missing completion_date should map to an appropriate unknown or not-applicable date key rather than be treated as an actual date."
+      "description": "Generated calendar dimension for enrollment_date and completion_date, used in separate enrollment and completion date roles."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "The profiled candidate keys are accepted as natural keys: enrollments.enrollment_id, students.student_id, instructors.instructor_id, and course_components.course_component_id.",
-    "The reported high-confidence relationships from enrollments to students, course_components, and instructors are used as direct dimension joins.",
-    "Dimensions are modeled as current-state dimensions unless effective-dated source history is supplied; the profile does not establish a Type 2 history strategy.",
-    "enrollment_count is a derived constant-one measure at the enrollment row grain.",
-    "enrollments.year and enrollments.term are retained as enrollment descriptors because the profile provides no evidence that they represent a calendar date or a reliable date-dimension key."
+    "The profiled candidate keys are reliable for this initial model: enrollments.enrollment_id, students.student_id, instructors.instructor_id, and course_components.course_component_id.",
+    "Use the profiled relationships from enrollments.student_id to students.student_id, enrollments.course_component_id to course_components.course_component_id, and enrollments.instructor_id to instructors.instructor_id. Validate uniqueness and referential integrity in dbt tests.",
+    "final_grade and attendance_percentage are non-additive and should generally be summarized with appropriate averages or distributions rather than summed. hours_attempted is additive at the enrollment grain.",
+    "The source appears to provide current student and instructor attributes rather than effective-dated history. Do not infer historical attribute values or implement slowly changing dimensions without additional source history.",
+    "The numeric fields students.completed_hours, students.pending_hours, and students.gpa appear to describe current student status, but have no snapshot date or history. They are excluded from dim_student and from the enrollment fact to avoid presenting them as enrollment-level measures.",
+    "program_courses is not joined into the enrollment model. Its course_component_id overlaps the component key, but the table has multiple rows per course_id and no demonstrated relationship from enrollments to course_id, so a join could duplicate enrollment rows.",
+    "A generated dim_date is appropriate for the DATE fields; completion_date is nullable in the source and should remain nullable in the fact."
   ],
   "unresolved_questions": [
-    "Should final_grade and attendance_percentage be averaged, reported as latest values, or analyzed only at the individual enrollment grain? Their aggregation policy cannot be determined from the profile.",
-    "What does hours_attempted measure operationally, and should it remain additive across terms or enrollment records?",
-    "Should completion_date be absent for incomplete enrollments, or does its null rate indicate a different business condition?",
-    "Should changes to student and instructor attributes be historized, and if so, what source effective dates or change records define the versions?",
-    "program_courses has no profiled candidate key and contains repeated course_component_id values. Its relationship to enrollments and students is not established well enough to join it without risking fanout; confirm its grain and intended role before modeling it as a connected dimension.",
-    "Are enrollments.year and enrollments.term governed by a shared academic-calendar definition, and should they be modeled as a separate academic-period dimension?"
+    "Does enrollment_id represent a stable unique enrollment event, and can a student have multiple enrollment records for the same course component, year, and term?",
+    "What do the values of enrollments.year and enrollments.term represent, and are they academic periods distinct from the calendar year and term attributes derived from dates?",
+    "Should students.completed_hours, students.pending_hours, and students.gpa be modeled as a separate student snapshot fact if dated snapshots become available?",
+    "What is the intended grain and authoritative key for program_courses, and is there a valid relationship from an enrollment to a specific program_courses row?",
+    "Are enrollment records updated in place, and are historical changes to student, instructor, or course component attributes required for reporting?"
   ],
-  "confidence": 0.787,
+  "confidence": 0.795,
   "confidence_breakdown": {
     "relationship_evidence": 0.55,
     "source_coverage": 0.8,
     "fact_definition_quality": 1.0,
-    "reference_consistency": 0.987,
-    "ambiguity_control": 0.2
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.25
   },
-  "rationale": "enrollments is the clearest fact source: enrollment_id is unique across all 10 profiled rows, and final_grade, attendance_percentage, hours_attempted, status, and two date columns describe enrollment outcomes or activity. The supplied relationships connect enrollments.student_id to students.student_id, enrollments.course_component_id to course_components.course_component_id, and enrollments.instructor_id to instructors.instructor_id, each at confidence 1.0; these support the three direct dimensions without additional inferred joins. course_components.course_component_id is unique across its 5 rows, making it a sound component dimension key. instructors.instructor_id and students.student_id are also profiled candidate keys. program_courses is deliberately not joined to the enrollment fact: it has 6 rows, only 5 distinct course_component_id values, no candidate key, and no profiled relationship to students.course_id or students.program_structure_id. Joining it through course_component_id could duplicate enrollment facts, so its grain and mapping require confirmation. enrollment_date and completion_date justify a calendar dimension, while null completion dates require an explicit unknown or not-applicable handling policy. final_grade and attendance_percentage are non-additive, whereas hours_attempted can be summed only if its business meaning supports that interpretation.",
+  "rationale": "enrollments is the clearest event source: enrollment_id is unique in the profile, and its numeric outcome fields final_grade, attendance_percentage, and hours_attempted are naturally analyzed at one row per enrollment. The reported relationships support conservative joins from enrollments.student_id to students.student_id, enrollments.course_component_id to course_components.course_component_id, and enrollments.instructor_id to instructors.instructor_id. enrollment_date and nullable completion_date support two roles of a generated calendar dimension. course_components has a unique course_component_id and supplies descriptive component attributes, so it is modeled as a dimension rather than a separate fact. program_courses has repeated course_id values and overlaps course_components.course_component_id, but no enrollment-to-course_id relationship is shown; joining it could multiply enrollment rows, so it is excluded pending grain and relationship confirmation. students.completed_hours, students.pending_hours, and students.gpa look like current academic measures, not stable descriptors or enrollment measures, and have no snapshot date; they are therefore omitted from the dimensions and fact pending clarification.",
   "generation_method": "ai",
   "ai_provider": "Nous Portal",
   "ai_model": "openai/gpt-6-luna",
-  "ai_response_id": "chatcmpl-LbcZTAOjxkI09pMCouD46MgQfYXxH",
-  "ai_prompt_tokens": 7882,
-  "ai_completion_tokens": 2397,
+  "ai_response_id": "chatcmpl-taXebc9sPlPXu4t1IGKprKvoAJne8",
+  "ai_prompt_tokens": 8106,
+  "ai_completion_tokens": 2568,
   "ai_error": null
 }

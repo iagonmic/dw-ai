@@ -1,0 +1,213 @@
+{
+  "facts": [
+    {
+      "name": "fct_enrollment",
+      "source_table": "enrollments",
+      "grain": "One row per enrollment record.",
+      "measures": [
+        "final_grade",
+        "attendance_percentage",
+        "hours_attempted"
+      ],
+      "measure_additivity": {
+        "final_grade": "non_additive",
+        "attendance_percentage": "non_additive",
+        "hours_attempted": "additive"
+      },
+      "degenerate_dimensions": [
+        "enrollment_status",
+        "class_section",
+        "campus",
+        "delivery_mode",
+        "failed_for_absence",
+        "year",
+        "term"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_student",
+          "source_column": "student_id",
+          "dimension_key": "student_id"
+        },
+        {
+          "dimension": "dim_course_component",
+          "source_column": "course_component_id",
+          "dimension_key": "course_component_id"
+        },
+        {
+          "dimension": "dim_instructor",
+          "source_column": "instructor_id",
+          "dimension_key": "instructor_id"
+        }
+      ],
+      "date_columns": [
+        "enrollment_date",
+        "completion_date"
+      ],
+      "description": "Fact table capturing student enrollments in course components, with measures for grade, attendance, and hours attempted."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_student",
+      "source_table": "students",
+      "natural_key": "student_id",
+      "surrogate_key": "student_key",
+      "columns": [
+        "student_id",
+        "student_number",
+        "first_name",
+        "last_name",
+        "gender",
+        "marital_status",
+        "declared_race",
+        "student_level",
+        "course_id",
+        "curriculum_id",
+        "program_structure_id",
+        "entry_year",
+        "entry_term",
+        "student_status",
+        "admission_type",
+        "household_members",
+        "completed_hours",
+        "pending_hours",
+        "gpa",
+        "birth_year",
+        "income_band",
+        "home_state",
+        "origin_country"
+      ],
+      "description": "Dimension describing students, including demographic and academic attributes."
+    },
+    {
+      "name": "dim_course_component",
+      "source_table": "course_components",
+      "natural_key": "course_component_id",
+      "surrogate_key": "course_component_key",
+      "columns": [
+        "course_component_id",
+        "component_detail_id",
+        "component_code",
+        "component_name",
+        "lecture_hours",
+        "lab_hours",
+        "total_hours",
+        "lecture_credits",
+        "lab_credits",
+        "internship_credits",
+        "online_hours",
+        "department_code",
+        "component_level",
+        "academic_unit",
+        "department_name",
+        "center_code",
+        "center_name",
+        "max_enrollments",
+        "component_type",
+        "exclude_from_evaluation",
+        "active"
+      ],
+      "description": "Dimension describing course components, including hours, credits, and departmental information."
+    },
+    {
+      "name": "dim_instructor",
+      "source_table": "instructors",
+      "natural_key": "instructor_id",
+      "surrogate_key": "instructor_key",
+      "columns": [
+        "instructor_id",
+        "person_number",
+        "gender",
+        "employment_type",
+        "department_code",
+        "department_name",
+        "center_code",
+        "center_name",
+        "employment_status",
+        "job_title",
+        "hire_year",
+        "termination_year",
+        "degree_level",
+        "workload",
+        "email"
+      ],
+      "description": "Dimension describing instructors, including employment and demographic attributes."
+    },
+    {
+      "name": "dim_program_course",
+      "source_table": "program_courses",
+      "natural_key": null,
+      "surrogate_key": "program_course_key",
+      "columns": [
+        "course_id",
+        "course_name",
+        "school_name",
+        "campus",
+        "course_active",
+        "knowledge_area_id",
+        "program_structure_id",
+        "external_code",
+        "shift",
+        "term",
+        "program_structure_active",
+        "total_program_hours",
+        "module_id",
+        "module_code",
+        "module_name",
+        "module_hours",
+        "module_sequence",
+        "course_component_id",
+        "component_code",
+        "coordinator_instructor_id"
+      ],
+      "description": "Dimension describing program-course associations, including module and program structure details."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension for date-based analysis, derived from fact table date columns."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The grain of fct_enrollment is one row per enrollment record (enrollment_id is unique).",
+    "final_grade and attendance_percentage are non_additive because they represent grades and percentages; hours_attempted is additive.",
+    "enrollment_date and completion_date are business dates; year and term are not dates and are treated as degenerate dimensions.",
+    "Low-cardinality attributes (enrollment_status, class_section, campus, delivery_mode, failed_for_absence, year, term) are kept as degenerate dimensions in the fact table rather than creating a separate junk dimension.",
+    "dim_program_course has no single-column natural key; a surrogate key is generated. The combination of course_id and course_component_id may be unique, but this is not confirmed.",
+    "All identified foreign-key relationships (enrollments to students, course_components, instructors) are valid and used for dimension references."
+  ],
+  "unresolved_questions": [
+    "What is the natural key for dim_program_course? It may be composite (e.g., course_id + course_component_id), but without full data we assume a surrogate key only.",
+    "Should a junk dimension be created for the low-cardinality degenerate attributes? Current design keeps them in the fact table, but a separate junk dimension could be considered for normalization.",
+    "Are there any additional facts that should be modeled? program_courses is treated as a dimension (planning/configuration), but it could potentially be a fact if enrollment counts per program are needed."
+  ],
+  "confidence": 0.862,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.55,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.52
+  },
+  "rationale": "The dimensional model centers on the enrollments table as the primary fact source, capturing student enrollments in course components. Measures are classified per Kimball rules: final_grade and attendance_percentage are non_additive (grades/percentages), while hours_attempted is additive. Dimensions are derived from the students, course_components, instructors, and program_courses tables, with natural keys where available. The program_courses table is treated as a dimension despite lacking a clear natural key, as it describes program-course configurations and is not event-based. Date columns (enrollment_date, completion_date) are modeled via a conformed dim_date, while integer year and term columns are kept as degenerate dimensions in the fact table. Low-cardinality attributes are also stored as degenerate dimensions to avoid unnecessary joins. The model preserves source table and column identifiers exactly, and all assumptions are explicitly stated for review.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796689783-OF2kRsFjVstk7rz15Ls2",
+  "ai_prompt_tokens": 8891,
+  "ai_completion_tokens": 9133,
+  "ai_error": null
+}

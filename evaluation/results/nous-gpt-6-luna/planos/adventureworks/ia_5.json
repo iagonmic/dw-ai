@@ -1,0 +1,328 @@
+{
+  "facts": [
+    {
+      "name": "fct_sales_order_detail",
+      "source_table": "sales_order_detail",
+      "grain": "One row per sales_order_detail record, identified by sales_order_detail_id.",
+      "measures": [
+        "order_qty",
+        "unit_price",
+        "unit_price_discount",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "order_qty": "additive",
+        "unit_price": "non_additive",
+        "unit_price_discount": "non_additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "sales_order_id",
+        "carrier_tracking_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_special_offer",
+          "source_column": "special_offer_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [],
+      "description": "Order-line fact at the detail-record grain. It retains sales_order_id as a degenerate order identifier; sales_order_header dates and attributes are not assigned to this fact because doing so would require a join not represented by a declared relationship."
+    },
+    {
+      "name": "fct_sales_order_header",
+      "source_table": "sales_order_header",
+      "grain": "One row per sales_order_header record, identified by sales_order_id.",
+      "measures": [
+        "sub_total",
+        "tax_amt",
+        "freight",
+        "total_due"
+      ],
+      "measure_additivity": {
+        "sub_total": "additive",
+        "tax_amt": "additive",
+        "freight": "additive",
+        "total_due": "additive"
+      },
+      "degenerate_dimensions": [
+        "sales_order_number",
+        "purchase_order_number",
+        "credit_card_approval_code"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_territory",
+          "source_column": "territory_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_person",
+          "source_column": "sales_person_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_order_status",
+          "source_column": "status",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_online_order_flag",
+          "source_column": "online_order_flag",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "due_date",
+        "ship_date"
+      ],
+      "description": "Order-header fact at one row per order. Monetary totals are additive across orders. The status and online-order indicator are modeled as small derived dimensions rather than measures; modified_date is excluded because it is an audit timestamp."
+    },
+    {
+      "name": "fct_currency_rate",
+      "source_table": "currency_rate",
+      "grain": "One row per currency_rate record, identified by currency_rate_id.",
+      "measures": [
+        "average_rate",
+        "end_of_day_rate"
+      ],
+      "measure_additivity": {
+        "average_rate": "non_additive",
+        "end_of_day_rate": "non_additive"
+      },
+      "degenerate_dimensions": [
+        "currency_rate_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_currency",
+          "source_column": "from_currency_code",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_currency",
+          "source_column": "to_currency_code",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "currency_rate_date"
+      ],
+      "description": "Exchange-rate fact at one row per source rate record. The two rate values are non-additive, and the currency codes are separate roles of dim_currency. modified_date is excluded as an audit timestamp."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_currency",
+      "source_table": "currency",
+      "natural_key": "currency_code",
+      "surrogate_key": "currency_key",
+      "columns": [
+        "currency_code",
+        "name"
+      ],
+      "description": "Currency lookup dimension keyed by currency_code. The same dimension is used for the from_currency_code and to_currency_code roles in fct_currency_rate."
+    },
+    {
+      "name": "dim_customer",
+      "source_table": "customer",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_id",
+        "person_id",
+        "store_id",
+        "territory_id",
+        "account_number",
+        "rowguid"
+      ],
+      "description": "Customer dimension sourced from customer. It includes the source customer identifier and available customer-level entity references, but does not infer a join to person or store without explicit relationship evidence."
+    },
+    {
+      "name": "dim_order_status",
+      "source_table": "sales_order_header",
+      "natural_key": "status",
+      "surrogate_key": "order_status_key",
+      "columns": [
+        "status"
+      ],
+      "description": "Derived low-cardinality order-status dimension from sales_order_header.status. The profile shows only one observed status, so the value domain and usefulness for analysis should be confirmed."
+    },
+    {
+      "name": "dim_online_order_flag",
+      "source_table": "sales_order_header",
+      "natural_key": "online_order_flag",
+      "surrogate_key": "online_order_flag_key",
+      "columns": [
+        "online_order_flag"
+      ],
+      "description": "Derived low-cardinality dimension from sales_order_header.online_order_flag, keeping the order channel indicator out of the header fact measures."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "product",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "product_id",
+        "name",
+        "product_number",
+        "make_flag",
+        "finished_goods_flag",
+        "color",
+        "safety_stock_level",
+        "reorder_point",
+        "standard_cost",
+        "list_price",
+        "size",
+        "size_unit_measure_code",
+        "weight_unit_measure_code",
+        "weight",
+        "days_to_manufacture",
+        "product_line",
+        "class",
+        "style",
+        "product_subcategory_id",
+        "product_model_id",
+        "sell_start_date",
+        "sell_end_date",
+        "discontinued_date",
+        "rowguid"
+      ],
+      "description": "Product dimension keyed by product_id and referenced by sales_order_detail.product_id. Product attributes and lifecycle dates are retained; standard_cost and list_price are descriptive product attributes, not order-line measures."
+    },
+    {
+      "name": "dim_product_category",
+      "source_table": "product_category",
+      "natural_key": "product_category_id",
+      "surrogate_key": "product_category_key",
+      "columns": [
+        "product_category_id",
+        "name",
+        "rowguid"
+      ],
+      "description": "Product-category lookup dimension. The declared product_subcategory.product_category_id relationship provides the category link in the product hierarchy."
+    },
+    {
+      "name": "dim_product_subcategory",
+      "source_table": "product_subcategory",
+      "natural_key": "product_subcategory_id",
+      "surrogate_key": "product_subcategory_key",
+      "columns": [
+        "product_subcategory_id",
+        "product_category_id",
+        "name",
+        "rowguid"
+      ],
+      "description": "Product-subcategory lookup dimension. The declared product.product_subcategory_id relationship links products to subcategories, and product_subcategory.product_category_id links subcategories to categories."
+    },
+    {
+      "name": "dim_sales_person",
+      "source_table": "sales_person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "sales_person_key",
+      "columns": [
+        "business_entity_id",
+        "territory_id",
+        "sales_quota",
+        "bonus",
+        "commission_pct",
+        "rowguid"
+      ],
+      "description": "Salesperson dimension sourced from sales_person. Quota, bonus, and commission percentage are retained as salesperson attributes, not treated as event measures. Linking sales_order_header.sales_person_id to sales_person.business_entity_id is based on identifier semantics and should be validated."
+    },
+    {
+      "name": "dim_sales_territory",
+      "source_table": "sales_territory",
+      "natural_key": "territory_id",
+      "surrogate_key": "sales_territory_key",
+      "columns": [
+        "territory_id",
+        "name",
+        "country_region_code",
+        "territory_group"
+      ],
+      "description": "Territory descriptor dimension referenced by sales_order_header.territory_id. YTD and prior-year aggregate columns in sales_territory are excluded because this table describes current aggregate state rather than a transaction event."
+    },
+    {
+      "name": "dim_special_offer",
+      "source_table": "special_offer",
+      "natural_key": "special_offer_id",
+      "surrogate_key": "special_offer_key",
+      "columns": [
+        "special_offer_id",
+        "description",
+        "discount_pct",
+        "type",
+        "category",
+        "start_date",
+        "end_date",
+        "min_qty",
+        "max_qty",
+        "rowguid"
+      ],
+      "description": "Promotion dimension keyed by special_offer_id and referenced by sales_order_detail.special_offer_id. Discount percentage and offer validity dates describe the offer; they are not line-level measures or fact date roles."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Generated calendar dimension for business date roles, including order_date, due_date, ship_date, and currency_rate_date."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The declared relationships from sales_order_detail to product and special_offer, and from sales_order_header to customer, are used as supplied.",
+    "sales_order_header.territory_id is assumed to identify sales_territory.territory_id based on matching identifier names and business semantics; this relationship is not listed in the supplied relationship evidence.",
+    "sales_order_header.sales_person_id is assumed to identify sales_person.business_entity_id based on identifier semantics; validate this join, especially because sales_person_id is null for many orders.",
+    "currency_rate.from_currency_code and currency_rate.to_currency_code are assumed to use currency.currency_code as their natural keys. The profile supports this interpretation but does not provide declared relationships.",
+    "sales_order_detail.sales_order_id is kept as a degenerate identifier rather than joining to sales_order_header, because no relationship is declared for that pair.",
+    "Product category and subcategory are retained as dimensions using the declared hierarchy relationships; the fact directly references dim_product, with category and subcategory reachable through the product hierarchy.",
+    "The numeric fields in sales_person and sales_territory are not modeled as facts because the source tables represent current salesperson or territory attributes and aggregates, not dated events."
+  ],
+  "unresolved_questions": [
+    "Is sales_order_header.status intentionally constant at the observed value 5, or is the profile limited to a single order state?",
+    "Should sales_order_detail be joined to sales_order_header on sales_order_id so that order dates and header-level dimensions can be analyzed with line measures?",
+    "Do sales_order_header.sales_person_id and sales_order_header.territory_id have validated foreign-key relationships to sales_person.business_entity_id and sales_territory.territory_id?",
+    "Should sales_person.sales_quota, bonus, sales_ytd, and sales_last_year, and sales_territory sales and cost aggregates, be represented in a separately dated snapshot model if historical tracking is required?",
+    "Should currency-rate facts be connected to sales orders through sales_order_header.currency_rate_id for converted-currency analysis? This plan avoids a fact-to-fact join."
+  ],
+  "confidence": 0.862,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.949,
+    "source_coverage": 0.846,
+    "fact_definition_quality": 0.933,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.2
+  },
+  "rationale": "The sales_order_detail profile shows 121,317 rows with a unique sales_order_detail_id, so fct_sales_order_detail uses that source-record grain and preserves order_qty and line_total as additive while treating unit_price and unit_price_discount as non-additive. The declared product_id and special_offer_id relationships support dim_product and dim_special_offer references. sales_order_header has 31,465 rows and a distinct sales_order_id per row, supporting a separate order-header fact with additive sub_total, tax_amt, freight, and total_due. Its order_date, due_date, and ship_date are business date roles; modified_date fields are audit timestamps and are excluded. The order status and online-order flag are categorical fields, not measures, and are represented as derived low-cardinality dimensions. currency_rate has a unique currency_rate_id, a currency_rate_date, and two exchange-rate values, so it is modeled as a rate fact with non-additive measures rather than as a descriptive dimension. currency_code and the rate table's from_currency_code and to_currency_code support currency role dimensions, subject to validating those joins. The declared product-to-subcategory-to-category relationships support retaining the product hierarchy as dimensions. No fact is created from sales_person or sales_territory: fields such as sales_ytd, sales_last_year, and cost_ytd are current aggregates without an event grain or snapshot date in the supplied data.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "openai/gpt-6-luna",
+  "ai_response_id": "chatcmpl-dtlFxwtLzk5dpqhEciYaznbtLWKgH",
+  "ai_prompt_tokens": 12929,
+  "ai_completion_tokens": 4882,
+  "ai_error": null
+}

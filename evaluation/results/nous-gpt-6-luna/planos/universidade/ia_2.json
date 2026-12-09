@@ -3,7 +3,7 @@
     {
       "name": "fct_enrollment",
       "source_table": "enrollments",
-      "grain": "One row per enrollment_id in enrollments, representing one student's enrollment in a course component.",
+      "grain": "One row per enrollment_id source record, representing one student's enrollment in a course component.",
       "measures": [
         "final_grade",
         "attendance_percentage",
@@ -15,30 +15,37 @@
         "hours_attempted": "additive"
       },
       "degenerate_dimensions": [
-        "enrollment_id"
+        "enrollment_id",
+        "year",
+        "term",
+        "enrollment_status",
+        "class_section",
+        "campus",
+        "delivery_mode",
+        "failed_for_absence"
       ],
       "dimensions": [
         {
           "dimension": "dim_student",
           "source_column": "student_id",
-          "dimension_key": "student_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_course_component",
           "source_column": "course_component_id",
-          "dimension_key": "course_component_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_instructor",
           "source_column": "instructor_id",
-          "dimension_key": "instructor_id"
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "enrollment_date",
         "completion_date"
       ],
-      "description": "Enrollment-level fact from enrollments. final_grade and attendance_percentage are non-additive scores or rates; hours_attempted is additive across enrollment records. enrollment_id is retained as a degenerate dimension."
+      "description": "Enrollment-level fact containing recorded grades, attendance percentage, and attempted hours. enrollment_id identifies the source record; enrollment_date and completion_date are separate business-date roles."
     }
   ],
   "dimensions": [
@@ -69,7 +76,7 @@
         "exclude_from_evaluation",
         "active"
       ],
-      "description": "Course-component attributes from course_components, joined to enrollments through course_component_id. Hours, credits, and max_enrollments describe the component rather than enrollment-level activity, so they are retained as dimension attributes and are not fact measures."
+      "description": "Course component descriptor joined to enrollment records by course_component_id. Hours, credits, and max_enrollments describe the component configuration, not enrollment-level activity."
     },
     {
       "name": "dim_instructor",
@@ -92,7 +99,7 @@
         "workload",
         "email"
       ],
-      "description": "Instructor descriptive attributes from instructors, joined to enrollments through instructor_id. hire_year and termination_year are integer year attributes, not business dates."
+      "description": "Instructor descriptor joined to enrollment records by instructor_id. Employment and contact attributes represent the source's available instructor profile."
     },
     {
       "name": "dim_student",
@@ -123,7 +130,7 @@
         "home_state",
         "origin_country"
       ],
-      "description": "Student descriptive attributes from students, joined to enrollments through student_id. Current student-level values such as completed_hours, pending_hours, and gpa are retained as attributes; this source does not establish historical snapshots for treating them as enrollment measures."
+      "description": "Student descriptor joined to enrollment records by student_id. completed_hours, pending_hours, gpa, and status may change over time; this dimension therefore reflects source profile values rather than historical student snapshots."
     },
     {
       "name": "dim_date",
@@ -139,38 +146,37 @@
         "day_of_month",
         "day_of_week"
       ],
-      "description": "Calendar dimension used by the enrollment_date and completion_date roles in fct_enrollment."
+      "description": "Calendar dimension for the enrollment_date and completion_date roles in fct_enrollment."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "enrollments.enrollment_id identifies one enrollment record and is therefore the fact grain and a degenerate dimension.",
-    "The relationships from enrollments.student_id to students.student_id, enrollments.course_component_id to course_components.course_component_id, and enrollments.instructor_id to instructors.instructor_id are used as supplied because each is reported with confidence 1.0.",
-    "enrollments.final_grade is a grade and enrollments.attendance_percentage is a percentage; both are non-additive. enrollments.hours_attempted is treated as additive hours across enrollment records.",
-    "enrollments.enrollment_date and enrollments.completion_date are business-date roles. Null completion_date values are preserved as unknown or not-yet-completed dates rather than imputed.",
-    "program_courses describes program and curriculum structure rather than enrollment events. It is not modeled as a fact, and it is not joined into fct_enrollment because no direct relationship from enrollments to program_courses is supplied.",
-    "No enrollment-status or junk dimension is added: the observed distinct counts are based on a small profile, and the available columns do not provide a clearly unique, safely joinable combined key for status and flags."
+    "The profiled relationship evidence supports joining enrollments.student_id to students.student_id, enrollments.course_component_id to course_components.course_component_id, and enrollments.instructor_id to instructors.instructor_id.",
+    "enrollment_id is the enrollment record identifier and thus defines the fact grain; the data does not establish whether repeated student and component combinations represent distinct sections or attempts.",
+    "year and term are retained as degenerate fact attributes because they are integer period labels, not business dates, and the available evidence does not establish an authoritative academic-period calendar.",
+    "The numerical values in final_grade and attendance_percentage are scores or percentages and are non-additive. hours_attempted is treated as an additive enrollment-level quantity.",
+    "course_components and program_courses describe course or program configuration rather than observed events, so neither is modeled as a fact."
   ],
   "unresolved_questions": [
-    "enrollments.year and enrollments.term could describe an academic period, but the available fact-dimension join representation uses one source column at a time. Neither column alone identifies a year-and-term combination, so no academic-period dimension is proposed without a supported composite-key join.",
-    "The profile shows completion_date is null for 40% of enrollments and only one distinct non-null value. Confirm whether null means not completed and whether the sampled date distribution is representative.",
-    "Confirm whether student attributes in students, especially completed_hours, pending_hours, and gpa, are current values or historically effective values. The profile does not provide effective dates or history.",
-    "Confirm whether enrollments.enrollment_status and enrollments.failed_for_absence should be modeled together as a junk dimension, and how nulls or additional status values should be handled."
+    "Does enrollment_id represent a unique student-component attempt, or can it represent another enrollment unit such as a section registration?",
+    "Can a course_component_id map to multiple program_courses rows, and if so, what identifies the specific program context for an enrollment? No program_courses dimension join is proposed because that relationship could multiply enrollment rows.",
+    "Are completed_hours, pending_hours, gpa, and student_status intended as current-state attributes or historical values? The source provides no effective dates or snapshot grain.",
+    "Does completion_date consistently mean the date the student completed the enrollment, and should null values indicate enrollments that are still in progress?"
   ],
-  "confidence": 0.81,
+  "confidence": 0.813,
   "confidence_breakdown": {
     "relationship_evidence": 0.55,
     "source_coverage": 0.8,
     "fact_definition_quality": 1.0,
     "reference_consistency": 1.0,
-    "ambiguity_control": 0.4
+    "ambiguity_control": 0.43
   },
-  "rationale": "The event-like source is enrollments: enrollment_id is a candidate key with 10 distinct values across 10 rows, supporting a conservative one-row-per-enrollment grain. Its student_id, course_component_id, and instructor_id fields have supplied high-confidence relationships to students, course_components, and instructors, respectively, so those tables become descriptive dimensions. The measures are limited to enrollment-level outcomes and effort: final_grade and attendance_percentage are non-additive, while hours_attempted is additive. enrollment_date and completion_date are the business dates; year and term are integers rather than dates. course_components contains descriptive component attributes, including hours, credits, department, and enrollment capacity, and program_courses contains planning or program-structure attributes rather than events. program_courses is therefore not made a fact and is not joined to the enrollment fact based only on its course_component_id relationship to course_components. No other facts are inferred from the small descriptive or configuration tables.",
+  "rationale": "enrollments is the only source table that clearly records student-level activity: it has enrollment_id, references student_id, course_component_id, and instructor_id, contains enrollment measures, and provides enrollment_date and completion_date. It is therefore modeled as fct_enrollment at one row per enrollment_id. The stated relationships support conservative one-column joins to students, course_components, and instructors. final_grade and attendance_percentage are non-additive scores or percentages, while hours_attempted is additive. enrollment_id and low-cardinality attributes including enrollment_status and failed_for_absence remain on the fact rather than being combined into a derived junk dimension, since the output's fact relationship identifies a dimension through only one source column. year and term are period labels rather than dates, so they are retained as degenerate attributes and are not mapped to dim_date. course_components supplies descriptive attributes for dim_course_component, but its hours, credits, and max_enrollments describe configuration rather than enrollment events. instructors and students supply descriptive dimensions keyed by instructor_id and student_id. program_courses is not joined to the enrollment fact: the observed link is through course_component_id, and the profile does not establish that each component has only one program_courses row or identify which program context applies to a particular enrollment. dim_date is used only for the two business-date roles; no audit timestamps are present.",
   "generation_method": "ai",
   "ai_provider": "Nous Portal",
   "ai_model": "openai/gpt-6-luna",
-  "ai_response_id": "chatcmpl-miaDpWMj36kGfChQH7UrgUAnwaiLd",
-  "ai_prompt_tokens": 8149,
-  "ai_completion_tokens": 2895,
+  "ai_response_id": "chatcmpl-SvG9lLzGFxZJQDEkQaKea12wvopCQ",
+  "ai_prompt_tokens": 8374,
+  "ai_completion_tokens": 2445,
   "ai_error": null
 }

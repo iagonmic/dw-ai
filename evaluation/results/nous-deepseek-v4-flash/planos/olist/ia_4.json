@@ -1,0 +1,213 @@
+{
+  "facts": [
+    {
+      "name": "fct_order_items",
+      "source_table": "olist_order_items_dataset",
+      "grain": "One row per order item line.",
+      "measures": [
+        "price",
+        "freight_value"
+      ],
+      "measure_additivity": {
+        "price": "non_additive",
+        "freight_value": "non_additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [
+        {
+          "dimension": "dim_order",
+          "source_column": "order_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_seller",
+          "source_column": "seller_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "shipping_limit_date"
+      ],
+      "description": "Fact table for order items, capturing price and freight per item."
+    },
+    {
+      "name": "fct_payments",
+      "source_table": "olist_order_payments_dataset",
+      "grain": "One row per payment transaction within an order.",
+      "measures": [
+        "payment_installments",
+        "payment_value"
+      ],
+      "measure_additivity": {
+        "payment_installments": "non_additive",
+        "payment_value": "non_additive"
+      },
+      "degenerate_dimensions": [
+        "payment_type",
+        "payment_sequential"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_order",
+          "source_column": "order_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [],
+      "description": "Fact table for order payments, detailing payment method, installments, and value."
+    },
+    {
+      "name": "fct_reviews",
+      "source_table": "olist_order_reviews_dataset",
+      "grain": "One row per product review.",
+      "measures": [
+        "review_score"
+      ],
+      "measure_additivity": {
+        "review_score": "non_additive"
+      },
+      "degenerate_dimensions": [
+        "review_comment_title",
+        "review_comment_message"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_order",
+          "source_column": "order_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "review_creation_date",
+        "review_answer_timestamp"
+      ],
+      "description": "Fact table for customer reviews, including score and comments."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "olist_customers_dataset",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_id",
+        "customer_unique_id",
+        "customer_zip_code_prefix",
+        "customer_city",
+        "customer_state"
+      ],
+      "description": "Customer dimension containing demographic and location information."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "olist_products_dataset",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "product_id",
+        "product_category_name",
+        "product_name_lenght",
+        "product_description_lenght",
+        "product_photos_qty",
+        "product_weight_g",
+        "product_length_cm",
+        "product_height_cm",
+        "product_width_cm"
+      ],
+      "description": "Product dimension with attributes and physical measurements."
+    },
+    {
+      "name": "dim_seller",
+      "source_table": "olist_sellers_dataset",
+      "natural_key": "seller_id",
+      "surrogate_key": "seller_key",
+      "columns": [
+        "seller_id",
+        "seller_zip_code_prefix",
+        "seller_city",
+        "seller_state"
+      ],
+      "description": "Seller dimension with location information."
+    },
+    {
+      "name": "dim_order",
+      "source_table": "olist_orders_dataset",
+      "natural_key": "order_id",
+      "surrogate_key": "order_key",
+      "columns": [
+        "order_id",
+        "customer_id",
+        "order_status",
+        "order_purchase_timestamp",
+        "order_approved_at",
+        "order_delivered_carrier_date",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "description": "Order dimension containing header-level attributes and timestamps."
+    },
+    {
+      "name": "dim_product_category",
+      "source_table": "product_category_name_translation",
+      "natural_key": "product_category_name",
+      "surrogate_key": "product_category_key",
+      "columns": [
+        "product_category_name",
+        "product_category_name_english"
+      ],
+      "description": "Product category translation dimension."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar date dimension."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The model assumes that order_id is a unique identifier for orders and can be used as a natural key for dim_order.",
+    "Customer, product, and seller IDs are assumed to be stable and unique.",
+    "The shipping_limit_date in order items is considered a business date and is included as a date role.",
+    "Review creation date and answer timestamp are business dates.",
+    "Payment type and sequential number are treated as degenerate dimensions due to low cardinality.",
+    "The product category translation table is included as a separate dimension for analytical flexibility, though it could be denormalized into dim_product."
+  ],
+  "unresolved_questions": [
+    "Should the geolocation table be incorporated as a dimension or used to enrich customer/seller dimensions? Currently excluded.",
+    "Is there a need for a separate order fact table for order-level metrics? Currently not included; order attributes are in dim_order.",
+    "Are there any slowly changing dimensions? All dimensions are assumed to be static (Type 1)."
+  ],
+  "confidence": 0.759,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.25,
+    "source_coverage": 0.889,
+    "fact_definition_quality": 0.937,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.47
+  },
+  "rationale": "The dimensional model is designed to support analysis of the Olist e-commerce platform. Four business processes were identified: order items, payments, reviews, and order headers. However, order headers are treated as a dimension (dim_order) to avoid a factless fact table and to centralize order attributes. The fact tables capture transactional metrics at their natural grain: one row per order item, per payment, per review. Dimensions are created for core entities: customers, products, sellers, orders, and product category translations. A date dimension is included for temporal analysis. The geolocation table was excluded because it has a many-to-one relationship with zip codes and is not directly referenced by any fact; it could be used to enrich location dimensions but is not included in this model to maintain simplicity. Measure additivity is set according to Kimball rules: unit prices and scores are non-additive; payment value is also considered non-additive as it is a per-transaction amount that should not be summed across different contexts without careful consideration. All source table and column identifiers are preserved exactly as in the source system.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796736856-tNoSdEaUyzEhtnz8RvF1",
+  "ai_prompt_tokens": 6786,
+  "ai_completion_tokens": 11824,
+  "ai_error": null
+}

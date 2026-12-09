@@ -3,7 +3,7 @@
     {
       "name": "fct_order_item",
       "source_table": "order_items",
-      "grain": "One row per order line, identified by order_items.order_item_id. This is equivalent to one row per (order_id, line_number).",
+      "grain": "One row per order line, identified by order_items.order_item_id (equivalently one row per order_id + line_number).",
       "measures": [
         "quantity",
         "unit_price",
@@ -31,45 +31,14 @@
         {
           "dimension": "dim_product",
           "source_column": "product_id",
-          "dimension_key": "product_id"
-        },
-        {
-          "dimension": "dim_customer",
-          "source_column": "customer_id",
-          "dimension_key": "customer_id"
-        },
-        {
-          "dimension": "dim_store",
-          "source_column": "store_id",
-          "dimension_key": "store_id"
-        },
-        {
-          "dimension": "dim_employee",
-          "source_column": "employee_id",
-          "dimension_key": "employee_id"
-        },
-        {
-          "dimension": "dim_date",
-          "source_column": "order_date",
-          "dimension_key": "date_day"
-        },
-        {
-          "dimension": "dim_date",
-          "source_column": "ship_date",
-          "dimension_key": "date_day"
-        },
-        {
-          "dimension": "dim_date",
-          "source_column": "delivery_date",
-          "dimension_key": "date_day"
+          "dimension_key": null
         }
       ],
       "date_columns": [
-        "order_date",
         "ship_date",
         "delivery_date"
       ],
-      "description": "Line-level sales fact built from order_items. The order header foreign keys orders.customer_id, orders.store_id, orders.employee_id and orders.order_date are inherited through an inner join on order_items.order_id = orders.order_id, which is a validated many-to-one relationship. This gives product-level revenue, cost, discount and tax analysis by customer, store, salesperson and date without needing a separate order dimension. Line-level fulfillment and return attributes are kept as degenerate dimensions. Gross margin can be derived as quantity * (unit_price - unit_cost) - line_discount."
+      "description": "Line-level sales fact built from order_items. It captures transaction-time price, cost, discount, tax, and line total per product, plus line fulfillment and return status. order_id is kept as a degenerate dimension so that header context (customer, store, employee, order_date) can be reached through fct_order. A separate dim_order is not created. unit_price and unit_cost are transaction-time snapshots and must not be summed. Use quantity * unit_price or line_total for revenue."
     },
     {
       "name": "fct_order",
@@ -90,7 +59,6 @@
         "net_amount": "additive"
       },
       "degenerate_dimensions": [
-        "order_id",
         "order_number",
         "order_status",
         "payment_method",
@@ -103,28 +71,24 @@
         {
           "dimension": "dim_customer",
           "source_column": "customer_id",
-          "dimension_key": "customer_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_store",
           "source_column": "store_id",
-          "dimension_key": "store_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_employee",
           "source_column": "employee_id",
-          "dimension_key": "employee_id"
-        },
-        {
-          "dimension": "dim_date",
-          "source_column": "order_date",
-          "dimension_key": "date_day"
+          "dimension_key": null
         }
       ],
       "date_columns": [
-        "order_date"
+        "order_date",
+        "created_at"
       ],
-      "description": "Order header fact built from orders. It is needed because shipping_amount exists only at the header level and must not be allocated to lines without a business rule. Low-cardinality header attributes (order_status, payment_method, currency, coupon_code) and the order-specific delivery location (delivery_city, delivery_state) are kept as degenerate dimensions rather than in a separate dim_order. The source timestamps created_at and updated_at are passed through as audit timestamps and are not role-played against dim_date."
+      "description": "Order header fact built from orders. It holds order-level monetary totals, including shipping_amount, which exists only at header level. It links to customer, store/channel, and the selling employee. Low-cardinality order descriptors (order_status, payment_method, currency) and order-specific values (order_number, coupon_code, delivery_city, delivery_state) are kept as degenerate attributes instead of being placed in a separate dim_order. updated_at is treated as an audit/incremental-load column, not as an analytic date role."
     }
   ],
   "dimensions": [
@@ -152,7 +116,7 @@
         "account_status",
         "credit_limit"
       ],
-      "description": "Customer dimension from customers. Treated as Type 1 because there is no effective-dating in the source. signup_date is kept as a descriptive attribute. last_purchase_date is excluded because it is a volatile derived value that should be computed from fct_order. Email and phone are PII and should be governed accordingly."
+      "description": "Customer dimension from customers, with demographics, geography, segment, loyalty tier, and account status. last_purchase_date is excluded because it is a volatile derived value that can be computed from fct_order. email and phone are PII and may need masking."
     },
     {
       "name": "dim_product",
@@ -177,7 +141,7 @@
         "weight_kg",
         "warranty_months"
       ],
-      "description": "Product dimension from products, with a category > subcategory hierarchy, brand and denormalized supplier attributes (supplier_name, supplier_country). products.unit_cost and list_price are current reference attributes. Transactional cost and price come from order_items.unit_cost and order_items.unit_price."
+      "description": "Product dimension from products, with the category/subcategory/brand hierarchy and supplier attributes. unit_cost and list_price here are current catalog reference values. Transaction-time values belong to order_items.unit_cost and order_items.unit_price in fct_order_item."
     },
     {
       "name": "dim_store",
@@ -197,7 +161,7 @@
         "square_meters",
         "active"
       ],
-      "description": "Store and channel dimension from stores. It includes an online store ('Online Brazil', channel 'Ecommerce', square_meters 0) alongside physical retail stores. Its geography is store location, not customer delivery location."
+      "description": "Store/channel dimension from stores. It includes a virtual Ecommerce store (e.g. 'Online Brazil', square_meters = 0, region 'National') alongside physical Retail stores."
     },
     {
       "name": "dim_employee",
@@ -215,59 +179,44 @@
         "employment_type",
         "active"
       ],
-      "description": "Salesperson dimension from employees. store_id is the employee's home store and manager_id is a self-referencing hierarchy key (null for the top of the hierarchy). Both are kept as attributes and not used as fact foreign keys, because the store on the order (orders.store_id) is the authoritative selling store."
-    },
-    {
-      "name": "dim_date",
-      "source_table": null,
-      "natural_key": "date_day",
-      "surrogate_key": "date_key",
-      "columns": [
-        "date_day",
-        "year",
-        "quarter",
-        "month",
-        "month_name",
-        "day_of_month",
-        "day_of_week"
-      ],
-      "description": "Generated calendar dimension. It is role-played as order date (orders.order_date), ship date (order_items.ship_date) and delivery date (order_items.delivery_date). Its date spine must cover the full range of these columns."
+      "description": "Sales employee dimension from employees. store_id is the employee's home store and manager_id is a self-reference to employees.employee_id. Both are kept as natural-key attributes for hierarchy and outrigger navigation, not as fact relationships."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "All profiled relationships (order_items.order_id -> orders, order_items.product_id -> products, orders.customer_id -> customers, orders.store_id -> stores, orders.employee_id -> employees, employees.store_id -> stores) are many-to-one and referentially complete, based on full value overlap in the profiled data.",
-    "The fallback dim_order was removed. It duplicated orders, contained additive measures (gross_amount, net_amount, and others), and would be a rapidly changing, fact-sized dimension. Order attributes are instead modeled as degenerate dimensions and header-level foreign keys are propagated to fct_order_item.",
-    "All dimensions are Type 1 (current state only) because no source table carries validity dates or history.",
-    "shipping_amount is not allocated to order lines. Shipping analysis uses fct_order.",
-    "Cancelled orders and lines (orders.order_status, order_items.fulfillment_status = 'Cancelled') are retained in the facts and must be filtered by consumers for net-sales reporting.",
-    "All monetary values are in BRL (orders.currency has a single value). No currency conversion is modeled.",
-    "orders.created_at and orders.updated_at are treated as system audit timestamps, not business event dates.",
-    "The profiled sample is very small (4–17 rows per table), so cardinality-based conclusions such as order_items.quantity always being 1 may not hold in production."
+    "dim_date is a generated calendar dimension (no source table) used as role-playing dimension for orders.order_date, orders.created_at (cast to date), order_items.ship_date and order_items.delivery_date.",
+    "dim_order from the fallback is removed: it duplicated the orders grain and copied monetary measures (gross_amount, net_amount, etc.) into a dimension. Order context is kept in fct_order, and order_items.order_id is a degenerate key that joins the two facts.",
+    "Customer, store, employee, and order_date for line-level analysis are reached by joining fct_order_item.order_id to fct_order.order_id. This assumes every order line inherits its header's customer_id, store_id, and employee_id. The join is 1:1 on orders, and all relationships were profiled with confidence 1.0.",
+    "orders.store_id is the selling store/channel and may differ from employees.store_id (the employee's home store). The fact uses orders.store_id.",
+    "Header amounts (orders.gross_amount, discount_amount, tax_amount, net_amount) are assumed to be stored totals. They are not re-derived from order_items. shipping_amount is header-only and should not be allocated to lines without a business rule.",
+    "Cancelled orders and lines (order_status / fulfillment_status = 'Cancelled', with net_amount 0.0 observed) are kept in the facts and filtered by status, not deleted.",
+    "Dimensions are modeled as SCD Type 1 (current state) because no effective-dated history exists in the sources.",
+    "Monetary values are in BRL (orders.currency has a single value); no currency conversion is modeled."
   ],
   "unresolved_questions": [
-    "What is the exact formula for order_items.line_total? Is it quantity * unit_price - line_discount + line_tax? Is line_discount a per-line total or per unit?",
-    "Should orders.net_amount reconcile to the sum of order_items.line_total plus shipping_amount? How should cancelled lines be treated in that reconciliation?",
-    "How do order_items.fulfillment_status and orders.order_status relate, and which one is authoritative for revenue recognition?",
-    "Is orders.employee_id always an employee of orders.store_id, especially for the online store?",
-    "Should stores.manager_name be resolved to employees.employee_id (for example 'Marina Dias'), or kept as free text?",
-    "Do customer, product or store attributes (for example loyalty_tier, segment, list_price) need Type 2 history for point-in-time analysis?",
-    "Should returned lines (returned_flag, return_reason) be modeled as a separate returns fact with a return date? The source has no return date."
+    "Should the sum of order_items.line_total per order_id reconcile with orders.net_amount (net_amount appears to include shipping_amount), and should the sum of line_discount and line_tax reconcile with orders.discount_amount and tax_amount? Header-level coupon discounts (e.g. coupon_code 'VIP150') may not be allocated to lines.",
+    "order_items.line_total looks like (quantity * unit_price - line_discount + line_tax). Is this the authoritative line revenue definition?",
+    "order_items.quantity is always 1 in the sample. Is this a data artifact, or does each row represent a single unit?",
+    "When returned_flag = true, should returned value be reported as a negative measure or in a separate returns fact? The source only has a flag and a sparse return_reason (94% null).",
+    "Is stores.manager_name meant to match employees.employee_name (e.g. 'Marina Dias')? If so, should a manager_employee_id key replace the free-text name?",
+    "Should loyalty_tier, segment, account_status (customers) and order history for role and store (employees) be tracked as SCD Type 2?",
+    "Should orders.updated_at drive incremental loads? Some sampled updated_at values appear earlier than created_at values, so audit timestamp quality should be validated.",
+    "Should orders.delivery_city and delivery_state be modeled as a delivery-geography dimension instead of degenerate attributes? They appear to mirror customers.city and customers.state."
   ],
   "confidence": 0.824,
   "confidence_breakdown": {
     "relationship_evidence": 0.583,
     "source_coverage": 1.0,
-    "fact_definition_quality": 1.0,
-    "reference_consistency": 0.95,
+    "fact_definition_quality": 0.95,
+    "reference_consistency": 1.0,
     "ambiguity_control": 0.2
   },
-  "rationale": "The source is a classic retail order schema. orders is the header, order_items holds the lines, and customers, products, stores and employees are master tables. The primary business process is sales at order-line grain, so fct_order_item is the core fact. Its measures are quantity, line_discount, line_tax and line_total (additive) plus unit_price and unit_cost (non-additive). Because order_items carries only order_id and product_id, the header keys customer_id, store_id and employee_id and the order_date are inherited through the validated order_id join. This makes the line fact usable for customer, store and salesperson analysis. A second fact, fct_order, is kept at header grain because shipping_amount and the header totals (gross_amount, discount_amount, tax_amount, net_amount) have no line-level counterpart that is safe to allocate. I reassessed the fallback and removed dim_order: it copied measures and foreign keys from orders into a dimension, which violates dimensional design. Its descriptive fields are instead degenerate dimensions: order_number, order_status, payment_method, currency, coupon_code, delivery_city and delivery_state. delivery_city and delivery_state stay on the order because they describe the shipment, not the customer's home city in customers.city. Each conformed dimension maps one-to-one to its source master table. dim_date is role-played for order_date, ship_date and delivery_date. customers.last_purchase_date is excluded as a derived, volatile metric. employees.manager_id and employees.store_id stay as hierarchy attributes rather than fact keys. Key open ambiguities are the line_total formula, header-to-line reconciliation, and the two separate status columns.",
+  "rationale": "The sources form a classic retail order header/line structure. orders (10 rows, key order_id) holds the header, order_items (17 rows, key order_item_id, FK order_id) holds the lines, and customers, products, stores, and employees are conformed dimensions with clean single-column keys. I kept the fallback's two facts because they hold measures at different grains: fct_order_item carries product-level quantity, unit_price, unit_cost, line_discount, line_tax, and line_total, while fct_order carries header totals including shipping_amount, which has no line equivalent. Merging them would require allocation rules that do not exist. The main structural change is dropping the fallback's dim_order. It was built from the same orders table as fct_order and copied additive measures (gross_amount, net_amount) and foreign keys into a dimension, which breaks Kimball separation. order_id is instead a degenerate dimension on fct_order_item, and order descriptors (order_status, payment_method, currency, coupon_code, order_number, delivery_city/state) are degenerate attributes on fct_order. Customer, store, and employee FKs are attached only where they exist (orders), since the schema requires dimension source columns to belong to the fact's source table. Line-level analysis by customer or store goes through the 1:1 order_id join. unit_price and unit_cost are marked non-additive because they are per-unit transaction snapshots, distinct from current catalog values in products.unit_cost and list_price, which stay in dim_product. Status, return flag, and return_reason are line-level degenerates on fct_order_item. dim_employee keeps store_id and manager_id as hierarchy attributes, and hire_date, signup_date, opened_date, and launch_date are added as descriptive dates. customers.last_purchase_date is excluded as a derived, volatile value. orders.updated_at is treated as an audit column rather than a date role. Open issues are mainly header-to-line reconciliation, return handling, and SCD strategy, all listed as unresolved questions.",
   "generation_method": "ai",
   "ai_provider": "Claude (assinatura, Claude Code CLI isolado)",
   "ai_model": "claude-opus-5-5",
-  "ai_response_id": "85a0217f-6af2-4d50-a363-8d3db8a11514",
-  "ai_prompt_tokens": 12532,
-  "ai_completion_tokens": 4806,
+  "ai_response_id": "97d96200-7bba-4fb4-91ec-b73c135147bc",
+  "ai_prompt_tokens": 12854,
+  "ai_completion_tokens": 4460,
   "ai_error": null
 }

@@ -3,7 +3,7 @@
     {
       "name": "fct_claim",
       "source_table": "claims",
-      "grain": "One row per claim source record.",
+      "grain": "One row per claim.",
       "measures": [
         "billed_amount",
         "allowed_amount",
@@ -22,29 +22,27 @@
       },
       "degenerate_dimensions": [
         "claim_number",
+        "encounter_id",
         "claim_status",
+        "payer_name",
+        "plan_type",
         "denial_reason"
       ],
       "dimensions": [
         {
-          "dimension": "dim_encounter",
-          "source_column": "encounter_id",
-          "dimension_key": "encounter_key"
-        },
-        {
           "dimension": "dim_patient",
           "source_column": "patient_id",
-          "dimension_key": "patient_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_provider",
           "source_column": "provider_id",
-          "dimension_key": "provider_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_department",
           "source_column": "department_id",
-          "dimension_key": "department_key"
+          "dimension_key": null
         }
       ],
       "date_columns": [
@@ -52,12 +50,12 @@
         "service_date",
         "paid_date"
       ],
-      "description": "Fact table capturing financial and status details of each claim. Each row corresponds to a single claim record from the claims source table."
+      "description": "Fact table capturing claim financial details, linked to encounters, patients, providers, and departments."
     },
     {
       "name": "fct_encounter",
       "source_table": "encounters",
-      "grain": "One row per encounter source record.",
+      "grain": "One row per encounter.",
       "measures": [
         "length_of_stay_minutes",
         "total_charge",
@@ -71,40 +69,53 @@
         "payer_paid_amount": "additive"
       },
       "degenerate_dimensions": [
-        "primary_diagnosis_code",
-        "primary_procedure_code",
+        "encounter_id",
+        "check_in_time",
+        "check_out_time",
         "encounter_type",
         "visit_reason",
+        "appointment_status",
         "admit_source",
         "discharge_disposition",
-        "appointment_status"
+        "no_show_flag",
+        "telehealth_flag"
       ],
       "dimensions": [
         {
           "dimension": "dim_patient",
           "source_column": "patient_id",
-          "dimension_key": "patient_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_provider",
           "source_column": "provider_id",
-          "dimension_key": "provider_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_department",
           "source_column": "department_id",
-          "dimension_key": "department_key"
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_diagnosis",
+          "source_column": "primary_diagnosis_code",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_procedure",
+          "source_column": "primary_procedure_code",
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "encounter_date"
       ],
-      "description": "Fact table capturing operational and financial details of each patient encounter. Each row corresponds to a single encounter record from the encounters source table."
+      "description": "Fact table capturing encounter details, including patient, provider, department, primary diagnosis and procedure."
     },
     {
       "name": "fct_lab_result",
       "source_table": "lab_results",
-      "grain": "One row per lab_result source record.",
+      "grain": "One row per lab result.",
       "measures": [
         "result_value",
         "reference_low",
@@ -118,41 +129,47 @@
         "charge_amount": "additive"
       },
       "degenerate_dimensions": [
-        "procedure_code",
+        "lab_result_id",
+        "encounter_id",
         "loinc_code",
         "lab_test_name",
         "result_unit",
-        "result_status",
         "abnormal_flag",
+        "result_status",
         "performing_lab"
       ],
       "dimensions": [
         {
-          "dimension": "dim_encounter",
-          "source_column": "encounter_id",
-          "dimension_key": "encounter_key"
-        },
-        {
           "dimension": "dim_patient",
           "source_column": "patient_id",
-          "dimension_key": "patient_key"
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_provider",
+          "source_column": "ordering_provider_id",
+          "dimension_key": null
         },
         {
           "dimension": "dim_department",
           "source_column": "department_id",
-          "dimension_key": "department_key"
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_procedure",
+          "source_column": "procedure_code",
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "specimen_collected_date",
         "result_date"
       ],
-      "description": "Fact table capturing lab result details. Each row corresponds to a single lab result record from the lab_results source table. Result values and reference ranges are non-additive because they represent individual test outcomes."
+      "description": "Fact table capturing lab results, linked to encounters, patients, providers, departments, and procedures."
     },
     {
       "name": "fct_medication_order",
       "source_table": "medication_orders",
-      "grain": "One row per medication_order source record.",
+      "grain": "One row per medication order.",
       "measures": [
         "dose",
         "quantity_ordered",
@@ -160,12 +177,14 @@
         "estimated_cost"
       ],
       "measure_additivity": {
-        "dose": "non_additive",
+        "dose": "additive",
         "quantity_ordered": "additive",
         "refills": "additive",
         "estimated_cost": "additive"
       },
       "degenerate_dimensions": [
+        "med_order_id",
+        "encounter_id",
         "medication_code",
         "medication_name",
         "therapeutic_class",
@@ -177,14 +196,14 @@
       ],
       "dimensions": [
         {
-          "dimension": "dim_encounter",
-          "source_column": "encounter_id",
-          "dimension_key": "encounter_key"
-        },
-        {
           "dimension": "dim_patient",
           "source_column": "patient_id",
-          "dimension_key": "patient_key"
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_provider",
+          "source_column": "ordering_provider_id",
+          "dimension_key": null
         }
       ],
       "date_columns": [
@@ -192,7 +211,7 @@
         "start_date",
         "end_date"
       ],
-      "description": "Fact table capturing medication order details. Each row corresponds to a single medication order record from the medication_orders source table. Dose is non-additive because it is a per-order value that should not be summed across orders."
+      "description": "Fact table capturing medication orders, linked to encounters, patients, and providers."
     }
   ],
   "dimensions": [
@@ -210,7 +229,7 @@
         "day_of_month",
         "day_of_week"
       ],
-      "description": "Calendar dimension generated from temporal columns detected in fact tables. Provides standard date attributes for all date foreign keys."
+      "description": "Calendar dimension for date-based analysis."
     },
     {
       "name": "dim_department",
@@ -218,6 +237,7 @@
       "natural_key": "department_id",
       "surrogate_key": "department_key",
       "columns": [
+        "department_id",
         "department_code",
         "department_name",
         "service_line",
@@ -228,7 +248,7 @@
         "opened_date",
         "active"
       ],
-      "description": "Dimension generated from source table departments. Includes all descriptive attributes of a department."
+      "description": "Dimension for healthcare departments."
     },
     {
       "name": "dim_diagnosis",
@@ -246,30 +266,7 @@
         "effective_date",
         "retired_date"
       ],
-      "description": "Dimension generated from source table diagnoses. Uses diagnosis_code as the natural key because it is unique and identifies each diagnosis. Includes all descriptive attributes."
-    },
-    {
-      "name": "dim_encounter",
-      "source_table": "encounters",
-      "natural_key": "encounter_id",
-      "surrogate_key": "encounter_key",
-      "columns": [
-        "patient_id",
-        "provider_id",
-        "department_id",
-        "primary_diagnosis_code",
-        "primary_procedure_code",
-        "check_in_time",
-        "check_out_time",
-        "encounter_type",
-        "visit_reason",
-        "appointment_status",
-        "admit_source",
-        "discharge_disposition",
-        "no_show_flag",
-        "telehealth_flag"
-      ],
-      "description": "Dimension generated from source table encounters. Contains descriptive attributes of an encounter. Note: length_of_stay_minutes, total_charge, patient_responsibility, and payer_paid_amount are excluded from this dimension because they are measures in fct_encounter."
+      "description": "Dimension for diagnosis codes with clinical attributes."
     },
     {
       "name": "dim_patient",
@@ -277,6 +274,7 @@
       "natural_key": "patient_id",
       "surrogate_key": "patient_key",
       "columns": [
+        "patient_id",
         "medical_record_number",
         "patient_name",
         "birth_date",
@@ -296,7 +294,7 @@
         "risk_score",
         "chronic_condition_count"
       ],
-      "description": "Dimension generated from source table patients. Contains all descriptive attributes of a patient."
+      "description": "Dimension for patient demographics and enrollment information."
     },
     {
       "name": "dim_procedure",
@@ -314,7 +312,7 @@
         "effective_date",
         "retired_date"
       ],
-      "description": "Dimension generated from source table procedures. Uses procedure_code as the natural key because it is unique and identifies each procedure. Includes all descriptive attributes."
+      "description": "Dimension for procedure codes with clinical categorization."
     },
     {
       "name": "dim_provider",
@@ -322,6 +320,7 @@
       "natural_key": "provider_id",
       "surrogate_key": "provider_key",
       "columns": [
+        "provider_id",
         "npi",
         "provider_name",
         "provider_type",
@@ -333,39 +332,41 @@
         "credential_level",
         "accepting_new_patients"
       ],
-      "description": "Dimension generated from source table providers. Contains all descriptive attributes of a provider."
+      "description": "Dimension for healthcare providers."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "The claims table has a one-to-one relationship with encounters via encounter_id, as both have 10 rows and no nulls in encounter_id.",
-    "The diagnoses table is treated as a dimension with diagnosis_code as the natural key, even though it is not explicitly marked as a candidate key in the profile. The distinct count of diagnosis_code equals the row count (6), and it is an identifier, so it is assumed to be unique.",
-    "The procedures table is treated as a dimension with procedure_code as the natural key, based on the same reasoning as diagnoses.",
-    "The lab_results table has a foreign key to encounters via encounter_id, but the department_id (D004) does not appear in the departments table sample (D001, D002, D003). This may indicate an incomplete sample or a missing department record. The relationship is kept as-is.",
-    "The medication_orders table does not have a provider_id column, so it is not directly linked to dim_provider. The ordering_provider_id is not used as a foreign key because it is not listed in the relationships and may not be a direct foreign key to providers.",
-    "All date columns in fact tables will be joined to dim_date using surrogate keys. The date dimension will be generated to cover the range of dates present in the data.",
-    "Degenerate dimensions are kept in the fact table as descriptive attributes that do not warrant a separate dimension table."
+    "The relationships provided are accurate and reflect foreign key constraints.",
+    "The grain of each fact table is as stated.",
+    "All measures are additive unless explicitly marked non_additive.",
+    "Degenerate dimensions are appropriate for attributes that are not part of separate dimension tables.",
+    "A date dimension will be generated from the date columns in fact tables.",
+    "Surrogate keys will be generated using a sequence or hash based on natural keys."
   ],
   "unresolved_questions": [
-    "Should the ordering_provider_id in lab_results and medication_orders be linked to dim_provider? The profile does not list a relationship between ordering_provider_id and provider_id, but the naming suggests a possible foreign key. This requires validation.",
-    "Is the department_id D004 in lab_results a valid department? The departments table sample does not include D004, which may indicate a data quality issue or an incomplete sample.",
-    "Should the primary_diagnosis_code and primary_procedure_code in encounters be linked to dim_diagnosis and dim_procedure? They are currently treated as degenerate dimensions, but they could be foreign keys to those dimensions. This depends on whether the encounter fact grain should include diagnosis and procedure details as dimensions or as degenerate attributes.",
-    "Should the insurance_plan_id in patients be modeled as a separate dimension? Currently it is kept as an attribute in dim_patient, but if there are many plans with additional attributes, a separate dim_insurance_plan might be warranted."
+    "The relationship between claims and encounters may be many-to-one; the sample suggests 1:1 but we assume many-to-one is possible.",
+    "The lab_results table has department_id with only one distinct value in sample; we assume it references departments table.",
+    "The medication_orders table does not have a department_id; we assume department is not needed for medication orders.",
+    "The diagnoses table does not have a clear primary key; we assume diagnosis_code is unique.",
+    "The procedures table has procedure_code as BIGINT; we assume it is unique.",
+    "Should a separate payer dimension be created? Currently, payer_name and plan_type are degenerate in fct_claim. If a payer dimension is needed, it could be added later.",
+    "Should a dimension for encounter be created? We chose not to, but if encounter attributes are needed for analysis without joining to fct_encounter, a degenerate dimension approach is used."
   ],
-  "confidence": 0.832,
+  "confidence": 0.823,
   "confidence_breakdown": {
     "relationship_evidence": 0.531,
     "source_coverage": 1.0,
-    "fact_definition_quality": 1.0,
+    "fact_definition_quality": 0.988,
     "reference_consistency": 1.0,
-    "ambiguity_control": 0.255
+    "ambiguity_control": 0.2
   },
-  "rationale": "The dataset consists of healthcare-related tables: claims, encounters, lab_results, medication_orders, and several reference tables (departments, diagnoses, patients, procedures, providers). The relationships are centered around encounters, which link to patients, providers, and departments. Claims are linked to encounters, and lab results and medication orders are also linked to encounters. The dimensional model follows the Kimball methodology with four fact tables: fct_claim, fct_encounter, fct_lab_result, and fct_medication_order. Each fact table has a grain of one row per source record, which is conservative and avoids assumptions about aggregation. Measures are classified as additive or non-additive based on their semantics: result_value and reference ranges are non-additive because they are individual test results; dose is non-additive because it is a per-order value. Degenerate dimensions are kept in the fact tables for attributes that are not expected to have additional descriptive attributes (e.g., claim_number, claim_status, encounter_type). The date dimension is included to support time-based analysis. The dimension tables are built from the reference tables, with natural keys identified from the profile (e.g., department_id, patient_id, provider_id, diagnosis_code, procedure_code). The assumptions and unresolved questions highlight areas where the model may need refinement after further data exploration.",
+  "rationale": "The dimensional model is built from the provided dataset profile. Four fact tables are identified from transactional sources: claims, encounters, lab_results, and medication_orders. Each fact table's grain is one row per source record. Measures are classified as additive or non_additive based on typical semantics (e.g., result_value is non_additive because it is a measurement). Degenerate dimensions are used for attributes that are not part of separate dimension tables, such as claim_number, encounter_id, and various descriptive flags, to avoid unnecessary joins. Dimensions are created for patient, provider, department, diagnosis, and procedure, as these entities have multiple descriptive attributes and are referenced by multiple fact tables. The encounter table itself is treated as a fact table because it contains measures; other fact tables reference it via encounter_id as a degenerate dimension. A date dimension is included for temporal analysis. Source column names are preserved exactly. The design prioritizes simplicity and conformed dimensions where possible, while acknowledging ambiguities such as the exact cardinality between claims and encounters and the potential need for a payer dimension in the future.",
   "generation_method": "ai",
   "ai_provider": "Nous Portal",
   "ai_model": "deepseek/deepseek-v4-flash",
-  "ai_response_id": "gen-1796690867-MDKJC4xoBYNIAiNvAyqf",
-  "ai_prompt_tokens": 12874,
-  "ai_completion_tokens": 3162,
+  "ai_response_id": "gen-1796738487-iGyJVVLJaHBVqxmuGzGl",
+  "ai_prompt_tokens": 13186,
+  "ai_completion_tokens": 8531,
   "ai_error": null
 }

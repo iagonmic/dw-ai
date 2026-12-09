@@ -22,7 +22,16 @@ Respostas ao parecer: P1 (medir qualidade), P3 (modelo de referência), P4 (cont
 | universidade | 1 (matrícula) | 4 | 3 | 4 | 2 |
 | saúde | 4 (atendimento, cobrança, exame, prescrição) | 6 | 15 | 15 | 9 |
 
-**Limitação declarada.** Os gabaritos foram feitos pelo autor, sem revisor externo. As justificativas estão publicadas no repositório pra quem quiser conferir.
+**Limitação declarada.** Os gabaritos dos três cenários de demonstração foram feitos pelo autor, sem revisor externo. As justificativas estão publicadas no repositório pra quem quiser conferir.
+
+**Dois cenários públicos (acrescentados em 2026-12-08).** Respondem ao P2 (cenários pequenos e controlados) e à limitação acima:
+
+| cenário | origem | por que entra | gabarito |
+|---|---|---|---|
+| AdventureWorks (fatia de vendas, 13 tabelas, 31 mil pedidos, 121 mil itens) | banco transacional de exemplo da Microsoft (MIT) | o gabarito **não é do autor**: é a estrutura do AdventureWorksDW oficial (FactInternetSales, FactResellerSales, FactCurrencyRate e as dimensões deles) | `evaluation/reference/adventureworks.yaml`, com 6 adaptações registradas em `decisions` (internet e revenda viram um fato, porque saem da mesma tabela; imposto e frete entram no item, como o DW rateia; vendedor sai de `sales_person`; geografia e motivo da venda fora da fatia) |
+| Olist (9 tabelas, ~100 mil pedidos reais, 2016 a 2018) | Kaggle, CC BY-NC-SA 4.0 | dado real, com os nomes originais dos arquivos (`olist_*_dataset.csv`), e um cenário que as regras do prompt nunca viram | `evaluation/reference/olist.yaml`, feito com o Iago antes de qualquer execução: 4 fatos (item, pagamento, avaliação e o pedido como snapshot acumulado) e 4 dimensões (cliente, produto, vendedor e forma de pagamento, derivada) |
+
+Os CSVs ficam fora do git. O AdventureWorks se baixa com `scripts/download_adventureworks.py`; a Olist, do Kaggle, descompactada em `test_data/olist/`.
 
 ## Passo 2 · Regra de casamento (como comparar com o gabarito)
 
@@ -109,7 +118,7 @@ Testes: de 12 pra 18 (`uv run --frozen --extra dev python -m pytest -q`). Os doi
 
 1. As regras são genéricas, tiradas do livro do Kimball, sem nomes de colunas dos cenários.
 2. Um exemplo que era quase cópia do gabarito da saúde foi trocado por uma descrição genérica.
-3. Um cenário novo (a Olist) testaria isso. Se não der tempo, entra como limitação.
+3. Dois cenários novos (AdventureWorks e Olist), que as regras nunca viram, testam isso (Passo 1).
 
 ## Passo 7 · Determinístico v0.1.0 × v0.2.0
 
@@ -127,6 +136,17 @@ O que ainda falta no determinístico (é onde a IA pode ajudar):
 - **Universidade:** o período letivo. A grade (`program_courses`) vira uma dimensão que sobra.
 - **Saúde:** a dimensão medicamento e as ligações com diagnóstico e procedimento. O perfilamento não acha `primary_diagnosis_code` → `diagnoses`, porque os nomes não batem. O atendimento vira uma dimensão que sobra, e as faixas de referência e a dose entram como medidas.
 - **Degeneradas:** o determinístico só guarda identificadores no fato e descarta status, tipo e flags. Por isso as correções da saúde ficam altas (31 das 49 são degeneradas que faltam).
+
+**Determinístico nos cenários públicos (2026-12-08):**
+
+| cenário | F1 médio | correções | modelos que rodam | testes dbt ok | relacionamentos achados |
+|---|---|---|---|---|---|
+| AdventureWorks | 0,45 | 53 | todos | 41/41 | 5 de 16 |
+| Olist | 0,64 | 21 | todos | todos | 0 de 7 |
+
+Por que o perfilamento acha tão pouco (`dw_ai/profiling.py`, `is_candidate_key`): a chave de uma tabela só é reconhecida se, além de única e sem vazios, tiver o nome no formato `<tabela>_id`. Sem chave reconhecida, a ligação nem chega a ser testada pelos valores. Os dados reais quebram essa convenção: na Olist a tabela se chama `olist_products_dataset`, então nenhuma tabela tem chave reconhecida (mesmo com o `product_id` batendo 100%); no AdventureWorks, vendedor, loja e pessoa usam a mesma chave (`business_entity_id`) e o território usa `territory_id` numa tabela `sales_territory`. É o mesmo limite da saúde (`primary_diagnosis_code` → `diagnoses`). Não foi corrigido: mudar a regra agora seria ajustar o código depois de ver o resultado. Fica como limitação e melhoria da próxima versão (achar a chave pelos valores, não pelo nome).
+
+**Limite do gerador: ligação herdada e de dois saltos.** O SQL de todo fato lê uma tabela só e liga cada dimensão por uma coluna dessa tabela (`dw_ai/dbt_generator.py`, `_fact_sql`); o formato do plano só tem `dimension` e `source_column`. Por isso o item do pedido nunca recebe o cliente e a data, que estão no cabeçalho, nem a moeda, que está a duas tabelas de distância (item → cabeçalho → câmbio → moeda). Sem isso, a pergunta mais básica de vendas ("quanto cada cliente comprou de cada produto por mês") não tem resposta em nenhum dos fatos. A IA sabe o que fazer (com o prompt base, o Luna e o Opus ligam o cliente direto no item), mas não tem como expressar: a coluna não existe no item, o projeto quebra e a trava volta pro determinístico. Correção (trabalho futuro): uma lista de junções de base por fato (`joins: [{table: orders, on: order_id}]`), com o gerador conferindo que a junção é muitos-para-um.
 
 ## Passo 8 · Execuções com IA (P4)
 
@@ -154,11 +174,13 @@ Resíduos declarados: uma frase fixa do Claude Code ("You are a Claude agent…"
 
 | | prompt base | prompt com regras do Kimball |
 |---|---|---|
-| GPT-6 Luna | 5 × 3 cenários | 5 × 3 cenários |
-| DeepSeek V4 Flash | 5 × 3 cenários | 5 × 3 cenários |
-| Claude Opus 5.5 (teto) | 5 × 3 cenários | 5 × 3 cenários |
+| GPT-6 Luna | 5 × 5 cenários | 5 × 5 cenários |
+| DeepSeek V4 Flash | 5 × 5 cenários | 5 × 5 cenários |
+| Claude Opus 5.5 (teto) | 5 × 5 cenários | 5 × 5 cenários |
 
 **Achado no caminho: 4 de 30 respostas eram rejeitadas por um campo que não é usado.** O formato exigia `dimension_key` (a coluna de destino da ligação) preenchido, e algumas respostas vieram com ele vazio. O gerador nunca usa esse campo, porque liga sempre pela chave natural da dimensão. Isso vinha da v0.1.0. Na v0.2.0 o campo virou opcional, e as 4 respostas foram reavaliadas a partir dos arquivos salvos, sem chamada nova. Resultado: 0 falhas.
+
+**Achado no caminho: o prompt nunca mostrava o formato da resposta (2026-12-08).** O prompt pedia "JSON com as chaves do esquema", mas a única referência de formato era o plano determinístico mandado como exemplo. Na Olist, o determinístico não acha nenhuma ligação, e o exemplo foi sem nenhuma. Os três modelos escreveram as ligações só com o nome (`"dim_product"` em vez de `{"dimension": ..., "source_column": ...}`), e quase todas as respostas foram descartadas (Luna 2/5 válidas com regras e 0/5 sem; DeepSeek 0/5; Opus 0/5). Isso vinha da v0.1.0 e só apareceu num cenário onde o determinístico falha. Correção: o pedido ganhou o campo `output_format`, com o formato exato e nenhuma orientação de modelagem, nos dois braços (prompt base e com regras), e um teste garante isso. Como o prompt mudou, as 150 execuções (3 modelos × 2 prompts × 5 cenários × 5) foram refeitas do zero; a rodada anterior está guardada em `evaluation/results/_prompt-sem-formato/`.
 
 - Cada plano é salvo em JSON (`evaluation/results/<rodada>/planos/`), com o provedor, o modelo, os tokens e o id da resposta. As notas podem ser recalculadas sem chamar a IA de novo (`--rescore`).
 - A IA roda **sem a trava** na avaliação, pra medir o que ela entrega de verdade. A trava é simulada depois: se o plano tem erro que quebra o projeto, conta o resultado do determinístico.
@@ -168,34 +190,38 @@ Resíduos declarados: uma frase fixa do Claude Code ("You are a Claude agent…"
   3. **o que a IA mudou**: cada item que ela pôs ou tirou em relação ao determinístico é **melhora** (aproxima do gabarito) ou **piora** (afasta). É a resposta direta ao "quando a IA realmente melhora";
   4. relacionamentos do perfilamento.
 
-## Passo 9 · Resultados (rodada de 2026-12-07)
+## Passo 9 · Resultados (rodada final de 2026-12-08)
 
-Tabela completa em `evaluation/results/comparativo.md` (`python -m evaluation.combine`). F1 médio e correções (média de 5 execuções):
+Tabela completa em `evaluation/results/comparativo.md` (`python -m evaluation.combine`). Rodada refeita depois da correção do formato (Passo 8), com os gabaritos fechados dos 5 cenários. F1 médio (média de 5 execuções):
 
 | cenário | determinístico | Luna base → regras | DeepSeek base → regras | Opus base → regras |
 |---|---|---|---|---|
-| varejo | 0,78 / 21 | 0,79 / 23,2 → **0,89 / 12,6** | 0,77 / 26,0 → 0,78 / 19,6 | 0,79 / 25,8 → **0,92 / 9,8** |
-| universidade | 0,90 / 9 | 0,91 / 4,0 → 0,92 / 6,6 | 0,87 / 5,3 → 0,91 / 7,0 | 0,72 / 17,6 → 0,92 / 7,2 |
-| saúde | 0,85 / 49 | 0,92 / 33,5 → 0,91 / 31,4 | 0,84 / 33,6 → 0,90 / 32,0 | **0,94 / 17,8** → 0,85 / 42,2 |
+| varejo | 0,78 | 0,80 → 0,83 | 0,78 → 0,82 | 0,79 → **0,93** |
+| universidade | 0,90 | 0,93 → 0,92 | 0,91 → 0,91 | 0,73 → 0,92 |
+| saúde | 0,85 | **0,94** → 0,86 | 0,91 → 0,92 | 0,90 → 0,87 |
+| AdventureWorks | 0,45 | 0,59 → 0,64 | 0,57 → 0,59 | **0,69** → 0,68 |
+| Olist | 0,64 | 0,85 → **0,88** | 0,78 → 0,74 | 0,82 → 0,84 |
 
-Planos que quebrariam o projeto: prompt base 11/14 (Luna), 3/12 (DeepSeek), 5/15 (Opus); com regras 2/15, 1/15 e 0/15. Respostas fora do formato (descartadas): 4, todas no prompt base (chave composta em lista, medida e data como objeto).
+Correções necessárias (determinístico → melhor braço): varejo 21 → 8,4 (Opus regras); universidade 9 → 3,8 (DeepSeek base); saúde 49 → 23,8 (DeepSeek regras); AdventureWorks 53 → 35,8 (Luna regras); Olist 21 → 12,4 (Luna regras).
+
+Planos que quebrariam o projeto (a trava troca pelo determinístico): Luna 1/25 (base) e 0/25 (regras); DeepSeek 2/23 e 7/24; Opus 0/25 e 0/25. Respostas descartadas por virem sem nenhum fato: 3, todas do DeepSeek (2 no prompt base, 1 com regras).
 
 **Leitura:**
-1. **A IA melhora o determinístico, mas não sempre, e não da mesma forma em todo modelo.** O DeepSeek quase não mexe no varejo; o Luna e o Opus resolvem as dimensões derivadas.
-2. **As regras do prompt tornam a melhora segura.** Sem elas, a IA quebra o projeto com frequência. Exemplo: o Luna e o Opus ligam cliente, loja e funcionário direto no item do pedido, o que é certo pelo Kimball, mas o gerador não junta com o cabeçalho. Também cometem erros grosseiros: sem a regra 5, o Opus fez da grade curricular um fato nas 5 execuções.
-3. **No varejo, o ganho vem das regras:** sem elas, nenhum modelo passa do determinístico.
-4. **As mesmas regras podem empurrar para decisões que divergem do gabarito.** Na saúde, com a regra 1, o Opus criou `dim_payer` (pagador) e `dim_lab_test` (exame) nas 5 execuções, onde o gabarito tem atributos degenerados, e perdeu degeneradas. Sem as regras, ele fez a melhor marca geral (0,94).
-5. **Na universidade, o prompt base acertou mais degeneradas** (Luna 0,89 contra 0,44 com regras). Resultado contra a v0.2.0, reportado como está.
-6. **Modelo de topo não resolve sozinho.** Com o prompt base, o Opus é o pior na universidade (0,72).
-7. **O que sobra em todos os modelos é limitação do DW-AI, não da IA:** as ligações herdadas do cabeçalho do pedido, as ligações por nomes que não batem (o perfilamento não acha) e as faixas de referência e a dose tomadas como medida.
+1. **A IA melhora o determinístico nos 5 cenários, e mais onde ele mais falha.** Nos dois cenários públicos, de nomes e estrutura que não foram feitos pra ferramenta, o ganho é o maior: Olist 0,64 → 0,88 e AdventureWorks 0,45 → 0,69. A regra fixa depende de nomes bem comportados; a IA lê o sentido das colunas. É o argumento da arquitetura híbrida com dado real.
+2. **As regras do Kimball no prompt têm efeito pequeno e dependente do caso.** Nos cenários públicos, escritos depois das regras, o efeito vai de −0,04 a +0,05. Isso afasta a suspeita de que as regras dão vantagem escondida por terem sido escritas vendo os cenários sintéticos, mas também mostra que elas não são o motor do ganho.
+3. **Onde as regras pesam:** o Opus no varejo (+0,14), porque com elas acha as dimensões derivadas (perfil do pedido, promoção), e o Opus na universidade (+0,19), porque sem a regra 5 ele faz da grade curricular um fato nas 5 execuções.
+4. **As regras também empurram pra decisões que divergem do gabarito.** Na saúde, o Opus com regras criou `dim_payer` e `dim_lab_test` nas 5 execuções, onde o gabarito tem atributos degenerados; o prompt base vai melhor no Luna (0,94 contra 0,86) e no Opus.
+5. **Revisão da leitura de 2026-12-07.** A rodada anterior concluía que "as regras tornam a melhora segura", porque sem elas a IA quebrava muito o projeto (Luna base 11/14). Com o formato no prompt, as quebras caíram nos dois braços (Luna base 1/25). Boa parte daquelas quebras vinha do defeito de formato, não da falta das regras. O que torna a ferramenta segura é **a trava somada a um formato explícito**; essa conclusão substitui a anterior.
+6. **Modelo de topo não ganha sempre.** O Luna empata ou supera o Opus em 3 dos 5 cenários (universidade, saúde, Olist). O DeepSeek, de pesos abertos, fica um pouco atrás e é o único que quebra o projeto com alguma frequência (sobretudo no AdventureWorks, 4/5 com regras), mas fica sempre acima do determinístico na média.
+7. **O que sobra em todos os modelos é limitação do DW-AI, não da IA:** as ligações herdadas (cliente e datas do cabeçalho do pedido, presentes nos gabaritos do varejo, do AdventureWorks e da Olist) que o gerador não junta; as ligações por nomes que o perfilamento não reconhece (AdventureWorks 5 de 16, Olist 0 de 7); medidas calculadas no DW e sem coluna na origem.
 
-**Gabarito não muda depois dos resultados.** Pagador e exame como dimensões são defensáveis (Kimball usa pagador no capítulo de saúde), mas alterar o gabarito agora seria ajustar a régua ao competidor. Ficam como "divergência defensável" na discussão do artigo.
+**Gabarito não muda depois dos resultados.** Pagador e exame como dimensões são defensáveis (Kimball usa pagador no capítulo de saúde), mas alterar o gabarito agora seria ajustar a régua ao competidor. Ficam como "divergência defensável" na discussão do artigo. A rodada de 2026-12-07 (prompt sem formato) está em `evaluation/results/_prompt-sem-formato/` e não entra no artigo como resultado, só como achado de método.
 
 ## Como reproduzir
 
 ```bash
 # na raiz do repo dw-ai
-uv run --frozen --extra dev python -m pytest -q                       # 18 testes
+uv run --frozen --extra dev python -m pytest -q                       # 20 testes
 uv run --frozen python -m evaluation.run_eval --label deterministico  # só regras
 GROQ_API_KEY=... uv run --frozen python -m evaluation.run_eval --ai-runs 5 --label groq-5x
 uv run --frozen python -m evaluation.run_eval --rescore evaluation/results/groq-5x   # recalcula sem IA
@@ -207,6 +233,7 @@ A chave só é lida do ambiente e nunca vai pra arquivo.
 
 1. **O parecer pediu medida de qualidade.** Fizemos gabaritos pelo Kimball e comparamos por tabela e coluna de origem, com precisão, revocação, F1 e "correções necessárias".
 2. **Executar o projeto revelou bugs.** A v0.1.0 gerava projetos que não rodavam em 2 dos 3 cenários. A v0.2.0 roda tudo e passa em 100% dos testes que ela mesma declara.
-3. **A IA, medida.** Cinco execuções por cenário contra o determinístico, item por item: melhora ou piora. *(números depois da Groq)*
-4. **A trava.** Quando a IA quebra o projeto, o sistema volta pro determinístico. Mostramos os resultados com e sem a trava.
-5. **Limites.** Gabarito feito pelo autor, cenários pequenos, regras do prompt escritas vendo os mesmos cenários, dbt executado no DuckDB e não pelo `dbt build`.
+3. **A IA, medida.** Três modelos (fechado, aberto e um teto), dois prompts, cinco cenários, cinco execuções: 150 planos comparados item por item com o determinístico. A IA melhora em todos os cenários, mais nos dados públicos (Olist 0,64 → 0,88; AdventureWorks 0,45 → 0,69).
+4. **As regras do prompt, testadas.** A ablação mostra efeito pequeno e dependente do caso; achar isso, e corrigir a leitura anterior quando o defeito de formato apareceu, é parte do método.
+5. **A trava.** Quando a IA quebra o projeto, o sistema volta pro determinístico. Mostramos os resultados com e sem a trava.
+6. **Limites.** Gabarito feito pelo autor (dois deles com base pública: o AdventureWorksDW oficial e a Olist), três cenários sintéticos pequenos, ligações herdadas fora do alcance do gerador, dbt executado no DuckDB e não pelo `dbt build`.

@@ -1,0 +1,176 @@
+{
+  "facts": [
+    {
+      "name": "fct_enrollment",
+      "source_table": "enrollments",
+      "grain": "One row per enrollment_id in enrollments, representing one student's enrollment in a course component.",
+      "measures": [
+        "final_grade",
+        "attendance_percentage",
+        "hours_attempted"
+      ],
+      "measure_additivity": {
+        "final_grade": "non_additive",
+        "attendance_percentage": "non_additive",
+        "hours_attempted": "additive"
+      },
+      "degenerate_dimensions": [
+        "enrollment_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_student",
+          "source_column": "student_id",
+          "dimension_key": "student_id"
+        },
+        {
+          "dimension": "dim_course_component",
+          "source_column": "course_component_id",
+          "dimension_key": "course_component_id"
+        },
+        {
+          "dimension": "dim_instructor",
+          "source_column": "instructor_id",
+          "dimension_key": "instructor_id"
+        }
+      ],
+      "date_columns": [
+        "enrollment_date",
+        "completion_date"
+      ],
+      "description": "Enrollment-level fact from enrollments. final_grade and attendance_percentage are non-additive scores or rates; hours_attempted is additive across enrollment records. enrollment_id is retained as a degenerate dimension."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_course_component",
+      "source_table": "course_components",
+      "natural_key": "course_component_id",
+      "surrogate_key": "course_component_key",
+      "columns": [
+        "component_detail_id",
+        "component_code",
+        "component_name",
+        "lecture_hours",
+        "lab_hours",
+        "total_hours",
+        "lecture_credits",
+        "lab_credits",
+        "internship_credits",
+        "online_hours",
+        "department_code",
+        "component_level",
+        "academic_unit",
+        "department_name",
+        "center_code",
+        "center_name",
+        "max_enrollments",
+        "component_type",
+        "exclude_from_evaluation",
+        "active"
+      ],
+      "description": "Course-component attributes from course_components, joined to enrollments through course_component_id. Hours, credits, and max_enrollments describe the component rather than enrollment-level activity, so they are retained as dimension attributes and are not fact measures."
+    },
+    {
+      "name": "dim_instructor",
+      "source_table": "instructors",
+      "natural_key": "instructor_id",
+      "surrogate_key": "instructor_key",
+      "columns": [
+        "person_number",
+        "gender",
+        "employment_type",
+        "department_code",
+        "department_name",
+        "center_code",
+        "center_name",
+        "employment_status",
+        "job_title",
+        "hire_year",
+        "termination_year",
+        "degree_level",
+        "workload",
+        "email"
+      ],
+      "description": "Instructor descriptive attributes from instructors, joined to enrollments through instructor_id. hire_year and termination_year are integer year attributes, not business dates."
+    },
+    {
+      "name": "dim_student",
+      "source_table": "students",
+      "natural_key": "student_id",
+      "surrogate_key": "student_key",
+      "columns": [
+        "student_number",
+        "first_name",
+        "last_name",
+        "gender",
+        "marital_status",
+        "declared_race",
+        "student_level",
+        "course_id",
+        "curriculum_id",
+        "program_structure_id",
+        "entry_year",
+        "entry_term",
+        "student_status",
+        "admission_type",
+        "household_members",
+        "completed_hours",
+        "pending_hours",
+        "gpa",
+        "birth_year",
+        "income_band",
+        "home_state",
+        "origin_country"
+      ],
+      "description": "Student descriptive attributes from students, joined to enrollments through student_id. Current student-level values such as completed_hours, pending_hours, and gpa are retained as attributes; this source does not establish historical snapshots for treating them as enrollment measures."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension used by the enrollment_date and completion_date roles in fct_enrollment."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "enrollments.enrollment_id identifies one enrollment record and is therefore the fact grain and a degenerate dimension.",
+    "The relationships from enrollments.student_id to students.student_id, enrollments.course_component_id to course_components.course_component_id, and enrollments.instructor_id to instructors.instructor_id are used as supplied because each is reported with confidence 1.0.",
+    "enrollments.final_grade is a grade and enrollments.attendance_percentage is a percentage; both are non-additive. enrollments.hours_attempted is treated as additive hours across enrollment records.",
+    "enrollments.enrollment_date and enrollments.completion_date are business-date roles. Null completion_date values are preserved as unknown or not-yet-completed dates rather than imputed.",
+    "program_courses describes program and curriculum structure rather than enrollment events. It is not modeled as a fact, and it is not joined into fct_enrollment because no direct relationship from enrollments to program_courses is supplied.",
+    "No enrollment-status or junk dimension is added: the observed distinct counts are based on a small profile, and the available columns do not provide a clearly unique, safely joinable combined key for status and flags."
+  ],
+  "unresolved_questions": [
+    "enrollments.year and enrollments.term could describe an academic period, but the available fact-dimension join representation uses one source column at a time. Neither column alone identifies a year-and-term combination, so no academic-period dimension is proposed without a supported composite-key join.",
+    "The profile shows completion_date is null for 40% of enrollments and only one distinct non-null value. Confirm whether null means not completed and whether the sampled date distribution is representative.",
+    "Confirm whether student attributes in students, especially completed_hours, pending_hours, and gpa, are current values or historically effective values. The profile does not provide effective dates or history.",
+    "Confirm whether enrollments.enrollment_status and enrollments.failed_for_absence should be modeled together as a junk dimension, and how nulls or additional status values should be handled."
+  ],
+  "confidence": 0.81,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.55,
+    "source_coverage": 0.8,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.4
+  },
+  "rationale": "The event-like source is enrollments: enrollment_id is a candidate key with 10 distinct values across 10 rows, supporting a conservative one-row-per-enrollment grain. Its student_id, course_component_id, and instructor_id fields have supplied high-confidence relationships to students, course_components, and instructors, respectively, so those tables become descriptive dimensions. The measures are limited to enrollment-level outcomes and effort: final_grade and attendance_percentage are non-additive, while hours_attempted is additive. enrollment_date and completion_date are the business dates; year and term are integers rather than dates. course_components contains descriptive component attributes, including hours, credits, department, and enrollment capacity, and program_courses contains planning or program-structure attributes rather than events. program_courses is therefore not made a fact and is not joined to the enrollment fact based only on its course_component_id relationship to course_components. No other facts are inferred from the small descriptive or configuration tables.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "openai/gpt-6-luna",
+  "ai_response_id": "chatcmpl-miaDpWMj36kGfChQH7UrgUAnwaiLd",
+  "ai_prompt_tokens": 8149,
+  "ai_completion_tokens": 2895,
+  "ai_error": null
+}

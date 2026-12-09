@@ -3,7 +3,7 @@
     {
       "name": "fct_enrollment",
       "source_table": "enrollments",
-      "grain": "One row per enrollment record.",
+      "grain": "One row per enrollment record, representing a student's enrollment in a specific course component section for a given term.",
       "measures": [
         "final_grade",
         "attendance_percentage",
@@ -19,42 +19,40 @@
         "class_section",
         "campus",
         "delivery_mode",
-        "year",
-        "term",
         "failed_for_absence"
       ],
       "dimensions": [
         {
           "dimension": "dim_student",
           "source_column": "student_id",
-          "dimension_key": "student_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_course_component",
           "source_column": "course_component_id",
-          "dimension_key": "course_component_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_instructor",
           "source_column": "instructor_id",
-          "dimension_key": "instructor_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_date",
           "source_column": "enrollment_date",
-          "dimension_key": "date_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_date",
           "source_column": "completion_date",
-          "dimension_key": "date_key"
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "enrollment_date",
         "completion_date"
       ],
-      "description": "Fact table recording student enrollments in course components, including grades and attendance."
+      "description": "Fact table capturing each student's enrollment in a course component. Measures include final grade, attendance percentage, and hours attempted. Degenerate dimensions capture enrollment status, class section, campus, delivery mode, and absence failure flag. Dates are enrollment and completion dates."
     }
   ],
   "dimensions": [
@@ -87,57 +85,36 @@
         "home_state",
         "origin_country"
       ],
-      "description": "Student dimension containing demographic and academic attributes."
+      "description": "Dimension table for students, sourced from the students table. Contains demographic, academic program, and status attributes. Natural key is student_id."
     },
     {
       "name": "dim_course_component",
-      "source_table": "course_components, program_courses",
+      "source_table": "course_components",
       "natural_key": "course_component_id",
       "surrogate_key": "course_component_key",
       "columns": [
-        "course_components.course_component_id",
-        "course_components.component_detail_id",
-        "course_components.component_code",
-        "course_components.component_name",
-        "course_components.lecture_hours",
-        "course_components.lab_hours",
-        "course_components.total_hours",
-        "course_components.lecture_credits",
-        "course_components.lab_credits",
-        "course_components.internship_credits",
-        "course_components.online_hours",
-        "course_components.department_code",
-        "course_components.component_level",
-        "course_components.academic_unit",
-        "course_components.department_name",
-        "course_components.center_code",
-        "course_components.center_name",
-        "course_components.max_enrollments",
-        "course_components.component_type",
-        "course_components.exclude_from_evaluation",
-        "course_components.active",
-        "program_courses.course_id",
-        "program_courses.course_name",
-        "program_courses.school_name",
-        "program_courses.campus",
-        "program_courses.course_active",
-        "program_courses.knowledge_area_id",
-        "program_courses.program_structure_id",
-        "program_courses.external_code",
-        "program_courses.shift",
-        "program_courses.term",
-        "program_courses.program_structure_active",
-        "program_courses.total_program_hours",
-        "program_courses.module_id",
-        "program_courses.module_code",
-        "program_courses.module_name",
-        "program_courses.module_hours",
-        "program_courses.module_sequence",
-        "program_courses.course_component_id",
-        "program_courses.component_code",
-        "program_courses.coordinator_instructor_id"
+        "component_detail_id",
+        "component_code",
+        "component_name",
+        "lecture_hours",
+        "lab_hours",
+        "total_hours",
+        "lecture_credits",
+        "lab_credits",
+        "internship_credits",
+        "online_hours",
+        "department_code",
+        "component_level",
+        "academic_unit",
+        "department_name",
+        "center_code",
+        "center_name",
+        "max_enrollments",
+        "component_type",
+        "exclude_from_evaluation",
+        "active"
       ],
-      "description": "Dimension combining course component details and program course attributes."
+      "description": "Dimension table for course components, sourced from the course_components table. Contains details about the component such as hours, credits, department, center, and flags. Natural key is course_component_id."
     },
     {
       "name": "dim_instructor",
@@ -160,7 +137,36 @@
         "workload",
         "email"
       ],
-      "description": "Instructor dimension containing employment and demographic details."
+      "description": "Dimension table for instructors, sourced from the instructors table. Contains employment, demographic, and contact attributes. Natural key is instructor_id."
+    },
+    {
+      "name": "dim_program_course",
+      "source_table": "program_courses",
+      "natural_key": null,
+      "surrogate_key": "program_course_key",
+      "columns": [
+        "course_id",
+        "course_name",
+        "school_name",
+        "campus",
+        "course_active",
+        "knowledge_area_id",
+        "program_structure_id",
+        "external_code",
+        "shift",
+        "term",
+        "program_structure_active",
+        "total_program_hours",
+        "module_id",
+        "module_code",
+        "module_name",
+        "module_hours",
+        "module_sequence",
+        "course_component_id",
+        "component_code",
+        "coordinator_instructor_id"
+      ],
+      "description": "Dimension table for program courses, sourced from the program_courses table. Contains program structure, module, and course-level attributes. No single natural key identified; surrogate key generated. Note: course_component_id and component_code are included as attributes, not as foreign keys to dim_course_component, to preserve the program-course context."
     },
     {
       "name": "dim_date",
@@ -176,40 +182,43 @@
         "day_of_month",
         "day_of_week"
       ],
-      "description": "Calendar dimension for date references."
+      "description": "Calendar dimension generated from date columns in fact tables. Provides standard date attributes for time-based analysis."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "The grain of the fact table is one row per enrollment record, which is appropriate for tracking student performance.",
-    "Measures final_grade and attendance_percentage are non-additive; hours_attempted is additive.",
-    "Degenerate dimensions (enrollment_status, class_section, etc.) are stored directly in the fact table for simplicity.",
-    "The dim_course_component dimension combines attributes from course_components and program_courses via a one-to-one relationship on course_component_id.",
-    "All dimensions use natural keys as the primary key in the fact table; surrogate keys are defined but not enforced in this model.",
-    "The date dimension is generated to support temporal analysis of enrollment and completion dates.",
-    "Student and instructor dimensions are assumed to be static; no slowly changing dimension handling is implemented."
+    "The enrollments table is the primary fact source; each row represents a unique enrollment event.",
+    "The course_components table is a dimension describing course components; it is not a fact table despite containing numeric attributes like hours and credits.",
+    "The program_courses table is treated as a dimension describing program-course associations; it is not directly linked to the fact table in this model because no direct foreign key from enrollments to program_courses exists. It can be joined via course_component_id if needed, but that would create a many-to-one relationship from fact to dim_program_course.",
+    "The dim_student dimension includes attributes like completed_hours, pending_hours, and gpa, which are snapshot values at the student level and may change over time. This model assumes a Type 1 (overwrite) SCD for simplicity; a Type 2 SCD could be considered if historical tracking is required.",
+    "The dim_instructor dimension includes termination_year with high null rate (75%), indicating most instructors are still active. Nulls should be handled appropriately in reporting.",
+    "The dim_course_component dimension includes total_hours with only one distinct value (60) in the sample, but this may vary in the full dataset.",
+    "The dim_program_course dimension has no clear natural key; the surrogate key is generated. The combination of course_id and program_structure_id might be a candidate natural key, but this is not confirmed.",
+    "Date dimension is generated from enrollment_date and completion_date in the fact table.",
+    "All relationships identified in the dataset profile are used as foreign keys in the fact table.",
+    "The model is designed for analytical queries on enrollment performance and student outcomes."
   ],
   "unresolved_questions": [
-    "Should the dim_course_component dimension be split into separate dimensions for course_components and program_courses to avoid column name conflicts?",
-    "Are there any additional fact tables needed, such as a fact for program enrollment or instructor workload?",
-    "How should the cumulative measures in dim_student (gpa, completed_hours) be handled if they change over time?",
-    "Is the relationship between course_components and program_courses truly one-to-one, or could there be multiple program courses per component?",
-    "Should the degenerate dimensions be normalized into separate dimensions for better maintainability?"
+    "Should dim_program_course be linked to the fact table via course_component_id? This would create a many-to-one relationship from fact to dim_program_course, but it is not a direct foreign key in the source. Alternatively, it could be linked via a bridge table if multiple program courses share the same course component.",
+    "Is dim_student intended to be a slowly changing dimension? Attributes like completed_hours, pending_hours, and gpa may change over time. If historical tracking is needed, a Type 2 SCD should be implemented.",
+    "Should dim_course_component include a foreign key to dim_program_course? Currently, dim_program_course contains course_component_id, but the reverse relationship is not defined. This could be added if needed for navigation.",
+    "Are there any additional fact tables needed, such as a fact table for program completion or instructor workload? The current model focuses on enrollment facts.",
+    "Should the degenerate dimensions in fct_enrollment be promoted to separate dimensions? For example, enrollment_status could be a dimension if it has additional attributes. Currently, it is kept as a degenerate dimension due to lack of additional attributes."
   ],
-  "confidence": 0.646,
+  "confidence": 0.83,
   "confidence_breakdown": {
     "relationship_evidence": 0.55,
-    "source_coverage": 0.6,
+    "source_coverage": 1.0,
     "fact_definition_quality": 1.0,
-    "reference_consistency": 0.566,
-    "ambiguity_control": 0.25
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.2
   },
-  "rationale": "The dimensional model is centered around the enrollments table, which captures the core academic transaction of a student enrolling in a course component with an instructor. The fact table fct_enrollment records measures such as final_grade, attendance_percentage, and hours_attempted, along with degenerate dimensions for status and section details. Dimensions are created for students, course components (combined with program course attributes), instructors, and a date dimension for temporal analysis. The course component dimension merges data from course_components and program_courses using the course_component_id key, preserving all source columns with table prefixes to avoid ambiguity. This design supports analysis of student performance, instructor effectiveness, and program structure. Assumptions include a one-to-one relationship between course_components and program_courses, and static dimension attributes. Unresolved questions address potential normalization and SCD requirements.",
+  "rationale": "The dimensional model is centered on the enrollments table as the primary fact source, capturing student enrollment events. The grain is one row per enrollment record, which is the most atomic level available. Measures are selected from numeric columns in enrollments: final_grade, attendance_percentage, and hours_attempted. final_grade and attendance_percentage are non-additive because they are averages or percentages; hours_attempted is additive. Degenerate dimensions include enrollment_status, class_section, campus, delivery_mode, and failed_for_absence, as these are attributes of the enrollment event without additional descriptive tables. Dimensions are created from the four supporting tables: students, course_components, instructors, and program_courses. The relationships identified in the dataset profile (enrollments to students, course_components, and instructors) are used as foreign keys in the fact table. The program_courses table is included as a dimension because it contains program and module information that may be useful for analysis, but it is not directly linked to the fact table via a foreign key; it can be joined via course_component_id if needed. A date dimension is generated from enrollment_date and completion_date. Assumptions are documented for clarity, and unresolved questions are listed for further investigation.",
   "generation_method": "ai",
   "ai_provider": "Nous Portal",
   "ai_model": "deepseek/deepseek-v4-flash",
-  "ai_response_id": "gen-1796690731-DMaE1MUsNx1iXzooXKLA",
-  "ai_prompt_tokens": 8620,
-  "ai_completion_tokens": 12999,
+  "ai_response_id": "gen-1796738275-csYCcTGItnDevcpoD3XY",
+  "ai_prompt_tokens": 8806,
+  "ai_completion_tokens": 2179,
   "ai_error": null
 }

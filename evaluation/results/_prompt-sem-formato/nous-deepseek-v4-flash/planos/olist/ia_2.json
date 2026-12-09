@@ -1,0 +1,188 @@
+{
+  "facts": [
+    {
+      "name": "fct_olist_order_items_dataset",
+      "source_table": "olist_order_items_dataset",
+      "grain": "One row per olist_order_items_dataset source record.",
+      "measures": [
+        "price",
+        "freight_value"
+      ],
+      "measure_additivity": {
+        "price": "non_additive",
+        "freight_value": "non_additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [],
+      "date_columns": [
+        "shipping_limit_date"
+      ],
+      "description": "Fact table generated from source table olist_order_items_dataset."
+    },
+    {
+      "name": "fct_olist_order_payments_dataset",
+      "source_table": "olist_order_payments_dataset",
+      "grain": "One row per olist_order_payments_dataset source record.",
+      "measures": [
+        "payment_sequential",
+        "payment_installments",
+        "payment_value"
+      ],
+      "measure_additivity": {
+        "payment_sequential": "additive",
+        "payment_installments": "additive",
+        "payment_value": "non_additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [],
+      "date_columns": [],
+      "description": "Fact table generated from source table olist_order_payments_dataset."
+    },
+    {
+      "name": "fct_olist_order_reviews_dataset",
+      "source_table": "olist_order_reviews_dataset",
+      "grain": "One row per olist_order_reviews_dataset source record.",
+      "measures": [
+        "review_score"
+      ],
+      "measure_additivity": {
+        "review_score": "non_additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [],
+      "date_columns": [
+        "review_creation_date",
+        "review_answer_timestamp"
+      ],
+      "description": "Fact table generated from source table olist_order_reviews_dataset."
+    },
+    {
+      "name": "fct_olist_orders_dataset",
+      "source_table": "olist_orders_dataset",
+      "grain": "One row per olist_orders_dataset source record.",
+      "measures": [],
+      "measure_additivity": {},
+      "degenerate_dimensions": [],
+      "dimensions": [],
+      "date_columns": [
+        "order_purchase_timestamp",
+        "order_approved_at",
+        "order_delivered_carrier_date",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "description": "Fact table generated from source table olist_orders_dataset."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension generated from temporal columns detected in fact tables."
+    },
+    {
+      "name": "dim_olist_customers_dataset",
+      "source_table": "olist_customers_dataset",
+      "natural_key": null,
+      "surrogate_key": "olist_customers_dataset_key",
+      "columns": [
+        "customer_id",
+        "customer_unique_id",
+        "customer_zip_code_prefix",
+        "customer_city",
+        "customer_state"
+      ],
+      "description": "Dimension generated from source table olist_customers_dataset."
+    },
+    {
+      "name": "dim_olist_geolocation_dataset",
+      "source_table": "olist_geolocation_dataset",
+      "natural_key": null,
+      "surrogate_key": "olist_geolocation_dataset_key",
+      "columns": [
+        "geolocation_zip_code_prefix",
+        "geolocation_lat",
+        "geolocation_lng",
+        "geolocation_city",
+        "geolocation_state"
+      ],
+      "description": "Dimension generated from source table olist_geolocation_dataset."
+    },
+    {
+      "name": "dim_olist_products_dataset",
+      "source_table": "olist_products_dataset",
+      "natural_key": null,
+      "surrogate_key": "olist_products_dataset_key",
+      "columns": [
+        "product_id",
+        "product_category_name",
+        "product_name_lenght",
+        "product_description_lenght",
+        "product_photos_qty",
+        "product_weight_g",
+        "product_length_cm",
+        "product_height_cm",
+        "product_width_cm"
+      ],
+      "description": "Dimension generated from source table olist_products_dataset."
+    },
+    {
+      "name": "dim_olist_sellers_dataset",
+      "source_table": "olist_sellers_dataset",
+      "natural_key": null,
+      "surrogate_key": "olist_sellers_dataset_key",
+      "columns": [
+        "seller_id",
+        "seller_zip_code_prefix",
+        "seller_city",
+        "seller_state"
+      ],
+      "description": "Dimension generated from source table olist_sellers_dataset."
+    },
+    {
+      "name": "dim_product_category_name_translation",
+      "source_table": "product_category_name_translation",
+      "natural_key": null,
+      "surrogate_key": "product_category_name_translation_key",
+      "columns": [
+        "product_category_name",
+        "product_category_name_english"
+      ],
+      "description": "Dimension generated from source table product_category_name_translation."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "This model was generated from schema, profiling statistics, and bounded samples.",
+    "Review grains, measures, and relationship tests before using the dbt project in production.",
+    "No reliable relationships were detected; joins are intentionally conservative."
+  ],
+  "unresolved_questions": [],
+  "confidence": 0.82,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.25,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 0.92,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.895
+  },
+  "rationale": "Deterministic Kimball heuristics identified transaction-like fact tables, descriptive dimensions, measures, and date columns.",
+  "generation_method": "deterministic",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash-20260423",
+  "ai_response_id": null,
+  "ai_prompt_tokens": null,
+  "ai_completion_tokens": null,
+  "ai_error": "The AI provider returned JSON that does not match the dimensional-model schema."
+}

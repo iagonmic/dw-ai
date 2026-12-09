@@ -38,7 +38,7 @@ from evaluation import claude_cli, scoring, structural
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_DIR = ROOT / "evaluation" / "reference"
 RESULTS_DIR = ROOT / "evaluation" / "results"
-SCENARIOS = ("varejo", "universidade", "saude")
+SCENARIOS = ("varejo", "universidade", "saude", "adventureworks", "olist")
 SAMPLE_ROWS = 100  # same default as the Streamlit app
 
 
@@ -54,7 +54,7 @@ def main() -> None:
     parser.add_argument("--rescore", type=Path, default=None, help="recompute scores from saved plans")
     args = parser.parse_args()
 
-    out_dir = args.rescore or RESULTS_DIR / (args.label or datetime.now().strftime("%Y-%m-%d_%H%M"))
+    out_dir = (args.rescore.resolve() if args.rescore else None) or RESULTS_DIR / (args.label or datetime.now().strftime("%Y-%m-%d_%H%M"))
     out_dir.mkdir(parents=True, exist_ok=True)
     temperature = None if args.temperature in {"padrao", "default", "none"} else float(args.temperature)
     config = AIProviderConfig(

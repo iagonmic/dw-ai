@@ -1,0 +1,247 @@
+{
+  "facts": [
+    {
+      "name": "fct_order_item",
+      "source_table": "order_items",
+      "grain": "One row per order_items source record, identified by order_item_id.",
+      "measures": [
+        "quantity",
+        "unit_price",
+        "unit_cost",
+        "line_discount",
+        "line_tax",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "quantity": "additive",
+        "unit_price": "non_additive",
+        "unit_cost": "non_additive",
+        "line_discount": "additive",
+        "line_tax": "additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_item_id",
+        "line_number",
+        "order_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": "product_id"
+        },
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_id"
+        },
+        {
+          "dimension": "dim_store",
+          "source_column": "store_id",
+          "dimension_key": "store_id"
+        },
+        {
+          "dimension": "dim_employee",
+          "source_column": "employee_id",
+          "dimension_key": "employee_id"
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "ship_date",
+        "delivery_date"
+      ],
+      "description": "Order-line fact sourced from order_items. Enrich with order-level customer, store, employee, and order_date through the high-confidence many-to-one relationship on order_id; retain order_id as a degenerate dimension rather than treating each order as a reusable descriptive dimension."
+    },
+    {
+      "name": "fct_order",
+      "source_table": "orders",
+      "grain": "One row per orders source record, identified by order_id.",
+      "measures": [
+        "gross_amount",
+        "discount_amount",
+        "tax_amount",
+        "shipping_amount",
+        "net_amount"
+      ],
+      "measure_additivity": {
+        "gross_amount": "additive",
+        "discount_amount": "additive",
+        "tax_amount": "additive",
+        "shipping_amount": "additive",
+        "net_amount": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_id",
+        "order_number",
+        "coupon_code"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_id"
+        },
+        {
+          "dimension": "dim_store",
+          "source_column": "store_id",
+          "dimension_key": "store_id"
+        },
+        {
+          "dimension": "dim_employee",
+          "source_column": "employee_id",
+          "dimension_key": "employee_id"
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "created_at",
+        "updated_at"
+      ],
+      "description": "Order-header fact at one row per order. Keep order-level amounts here rather than copying them onto order-item rows, which would multiply them when an order has multiple items."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "customers",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_code",
+        "customer_name",
+        "email",
+        "phone",
+        "segment",
+        "loyalty_tier",
+        "signup_date",
+        "birth_year",
+        "gender",
+        "city",
+        "state",
+        "country",
+        "postal_code",
+        "marketing_opt_in",
+        "preferred_channel",
+        "account_status",
+        "last_purchase_date",
+        "credit_limit"
+      ],
+      "description": "Customer dimension containing customer identity, profile, contact, location, preference, status, and credit attributes from customers. Treat signup_date and last_purchase_date as source attributes, not as transaction dates."
+    },
+    {
+      "name": "dim_employee",
+      "source_table": "employees",
+      "natural_key": "employee_id",
+      "surrogate_key": "employee_key",
+      "columns": [
+        "employee_code",
+        "employee_name",
+        "role",
+        "department",
+        "store_id",
+        "manager_id",
+        "hire_date",
+        "employment_type",
+        "active"
+      ],
+      "description": "Employee dimension from employees. store_id can relate to dim_store; retain manager_id as a source attribute unless its self-referencing relationship is verified."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "products",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "sku",
+        "product_name",
+        "category",
+        "subcategory",
+        "brand",
+        "color",
+        "size",
+        "unit_cost",
+        "list_price",
+        "standard_margin",
+        "launch_date",
+        "active",
+        "supplier_name",
+        "supplier_country",
+        "weight_kg",
+        "warranty_months"
+      ],
+      "description": "Product dimension from products. Keep product attributes, including unit_cost and list_price, available for descriptive analysis; their historical values are not represented unless source history is added."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "stores",
+      "natural_key": "store_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "store_code",
+        "store_name",
+        "channel",
+        "region",
+        "city",
+        "state",
+        "country",
+        "opened_date",
+        "manager_name",
+        "square_meters",
+        "active"
+      ],
+      "description": "Store and sales-channel dimension from stores. Retain manager_name as provided; do not infer an employee relationship from matching names."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension for role-playing date relationships from fact date columns, including order, creation, update, shipping, and delivery dates."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The declared source relationships are used as joins; in particular, order_items.order_id to orders.order_id is treated as many-to-one because orders.order_id is profiled as a candidate key.",
+    "The order-item fact can inherit customer_id, store_id, employee_id, and order_date from orders through order_id without changing its item-level grain. Validate the join cardinality in dbt tests.",
+    "The numeric amount fields are treated as amounts in the source currency, but the schema does not establish whether values are stored in major or minor currency units.",
+    "line_discount is treated as an additive line-level amount. Confirm whether it is an amount or a rate before relying on summed discounts.",
+    "Dimension records are modeled as current-state attributes because no history or effective-date tables are provided. Use type 2 history only if source change history is available and required.",
+    "order_items.order_item_id and orders.order_id are retained as degenerate identifiers; no separate order dimension is created because the order record is a transaction header with measures and is already represented by fct_order."
+  ],
+  "unresolved_questions": [
+    "Are gross_amount, discount_amount, shipping_amount, unit_price, unit_cost, and line_discount stored in major currency units or minor units? The source types and samples do not establish precision or scale.",
+    "Should returned_flag and return_reason on order_items be analyzed as current line attributes, or is a separate return event or return fact needed to represent return timing and quantities?",
+    "Are order_status and fulfillment_status independent statuses, and which one is authoritative for cancellation, shipment, and delivery reporting?",
+    "Should created_at and updated_at be analyzed as event dates, or are they operational audit timestamps that should not be exposed as business date roles?",
+    "Does employees.manager_id reference employees.employee_id? The column naming suggests a possible self-reference, but the profile does not declare that relationship.",
+    "Do customer and product attributes require historical tracking? The supplied tables show only current rows and provide no change history.",
+    "Does stores.square_meters equal zero for the online store, or does zero mean unknown or not applicable?"
+  ],
+  "confidence": 0.826,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.583,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 0.958,
+    "ambiguity_control": 0.2
+  },
+  "rationale": "The declared relationships and candidate keys support a conservative sales model: orders.order_id is a candidate key, order_items.order_item_id is a candidate key, and the profiled order_items.order_id relationship points to orders.order_id. Therefore fct_order captures order-level gross_amount, discount_amount, tax_amount, shipping_amount, and net_amount once per order, while fct_order_item captures quantity and line-level measures once per order item. Keeping the two grains separate prevents order-header amounts from being duplicated across the 17 order_items rows. The order_items.product_id and products.product_id relationship supports dim_product; orders.customer_id, orders.store_id, and orders.employee_id support the other transaction dimensions, and those order attributes can be carried to item grain through the unique order header. Customers, employees, products, and stores each have candidate-key source identifiers suitable as natural keys. No separate order dimension is warranted: orders contains transaction measures and dates, while order_number and coupon_code can be retained as degenerate identifiers on fct_order. Date roles cover the temporal columns that belong to the facts, including order_date for item analysis via the verified order join; descriptive dates such as customers.signup_date, products.launch_date, and stores.opened_date remain dimension attributes.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "openai/gpt-6-luna",
+  "ai_response_id": "chatcmpl-b9T9Dema7sVNc9whKzfRg75Y385av",
+  "ai_prompt_tokens": 8029,
+  "ai_completion_tokens": 2966,
+  "ai_error": null
+}

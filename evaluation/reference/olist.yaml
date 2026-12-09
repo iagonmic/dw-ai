@@ -1,0 +1,166 @@
+# Modelo dimensional de referência: e-commerce da Olist (test_data/olist)
+# Dado real e público: Brazilian E-Commerce Public Dataset by Olist (Kaggle, CC BY-NC-SA 4.0),
+# cerca de 100 mil pedidos de 2016 a 2018. Os arquivos são usados com os nomes originais
+# (olist_*_dataset.csv), sem pré-processamento.
+# Elaborado pelo autor com o Iago pelos quatro passos de Kimball e Ross (2013), em
+# 2026-12-08, antes de qualquer execução do DW-AI neste cenário. Critério de 2026-12-06:
+# o gabarito é o que um DW real teria, não o que o DW-AI alcança.
+#
+# Regra de casamento: tabela e coluna de origem, nunca o nome gerado.
+
+status: fechado em 2026-12-08, revisado item por item com o Iago antes de abrir qualquer resultado da Olist
+scenario: olist
+source_folder: test_data/olist
+business_process: [venda, pagamento, avaliacao, acompanhamento do pedido]
+
+facts:
+  - id: venda_item
+    source_table: olist_order_items_dataset
+    grain: uma linha por item de pedido (order_id + order_item_id); cada linha é uma unidade
+    justification: Grão mais fino da venda; produto e vendedor estão na linha (marketplace).
+    measures:
+      - {column: price, additivity: aditiva}
+      - {column: freight_value, additivity: aditiva}
+    dimensions:
+      - {dimension: produto, via: olist_order_items_dataset.product_id}
+      - {dimension: vendedor, via: olist_order_items_dataset.seller_id}
+      - {dimension: cliente, via: olist_orders_dataset.customer_id, inherited_from: olist_orders_dataset}
+    dates:
+      - {column: olist_orders_dataset.order_purchase_timestamp, role: data_compra, inherited_from: olist_orders_dataset}
+      - {column: shipping_limit_date, role: data_limite_envio}
+    degenerate_dimensions: [order_id]
+    not_measures:
+      - {column: order_item_id, reason: "sequência do item no pedido (1, 2, 3...), atributo descritivo"}
+
+  - id: pagamento
+    source_table: olist_order_payments_dataset
+    grain: uma linha por pagamento do pedido (order_id + payment_sequential)
+    justification: >
+      Um pedido pode ter vários pagamentos (cartão + voucher); o valor pago não se divide
+      pelos itens sem regra de rateio, então o pagamento tem fato próprio.
+    measures:
+      - {column: payment_value, additivity: aditiva}
+      - {column: payment_installments, additivity: nao_aditiva}
+    dimensions:
+      - {dimension: forma_pagamento, via: olist_order_payments_dataset.payment_type}
+      - {dimension: cliente, via: olist_orders_dataset.customer_id, inherited_from: olist_orders_dataset}
+    dates:
+      - {column: olist_orders_dataset.order_purchase_timestamp, role: data_compra, inherited_from: olist_orders_dataset}
+    degenerate_dimensions: [order_id]
+    not_measures:
+      - {column: payment_sequential, reason: "sequência do pagamento no pedido, atributo descritivo"}
+
+  - id: avaliacao
+    source_table: olist_order_reviews_dataset
+    grain: uma linha por avaliação (review_id)
+    justification: A avaliação é um evento próprio, com data de criação e de resposta.
+    measures:
+      - {column: review_score, additivity: nao_aditiva}
+    dimensions:
+      - {dimension: cliente, via: olist_orders_dataset.customer_id, inherited_from: olist_orders_dataset}
+    dates:
+      - {column: review_creation_date, role: data_avaliacao}
+      - {column: review_answer_timestamp, role: data_resposta}
+    degenerate_dimensions: [review_id, order_id, review_comment_title, review_comment_message]
+
+  - id: pedido
+    source_table: olist_orders_dataset
+    grain: uma linha por pedido (order_id), atualizada a cada etapa
+    justification: >
+      Fato de snapshot acumulado (Kimball, cap. 4): acompanha o pedido da compra à entrega,
+      com uma data por etapa. As medidas de prazo (dias até aprovar, enviar, entregar, atraso
+      contra a previsão) são calculadas na carga e não existem como coluna na origem.
+    measures: []
+    dimensions:
+      - {dimension: cliente, via: olist_orders_dataset.customer_id}
+    dates:
+      - {column: order_purchase_timestamp, role: data_compra}
+      - {column: order_approved_at, role: data_aprovacao}
+      - {column: order_delivered_carrier_date, role: data_envio}
+      - {column: order_delivered_customer_date, role: data_entrega}
+      - {column: order_estimated_delivery_date, role: data_prevista}
+    degenerate_dimensions: [order_id, order_status]
+
+dimensions:
+  - id: cliente
+    source_table: olist_customers_dataset
+    natural_key: customer_id
+    justification: >
+      Quem compra, com cidade, estado e prefixo do CEP. Na Olist o customer_id muda a cada
+      pedido; o customer_unique_id identifica a pessoa e fica como atributo (para contar
+      compradores únicos e recompra).
+  - id: produto
+    source_table: olist_products_dataset
+    natural_key: product_id
+    justification: O que é vendido; a categoria em inglês (tabela de tradução) entra como atributo.
+    not_measures:
+      - {column: product_name_lenght, reason: "atributo do cadastro"}
+      - {column: product_description_lenght, reason: "atributo do cadastro"}
+      - {column: product_photos_qty, reason: "atributo do cadastro"}
+      - {column: product_weight_g, reason: "atributo físico"}
+      - {column: product_length_cm, reason: "atributo físico"}
+      - {column: product_height_cm, reason: "atributo físico"}
+      - {column: product_width_cm, reason: "atributo físico"}
+  - id: vendedor
+    source_table: olist_sellers_dataset
+    natural_key: seller_id
+    justification: A loja parceira do marketplace que vendeu o item.
+  - id: forma_pagamento
+    source_table: olist_order_payments_dataset
+    derived: true
+    natural_key: payment_type
+    columns: [payment_type]
+    justification: Dimensão tirada da coluna (5 formas), como a promoção do varejo.
+
+date_dimension:
+  required: true
+  justification: Compra, aprovação, envio, entrega, previsão e avaliação usam a mesma dimensão de data (role-playing).
+
+relationships:
+  - {from: olist_order_items_dataset.order_id, to: olist_orders_dataset.order_id}
+  - {from: olist_order_items_dataset.product_id, to: olist_products_dataset.product_id}
+  - {from: olist_order_items_dataset.seller_id, to: olist_sellers_dataset.seller_id}
+  - {from: olist_orders_dataset.customer_id, to: olist_customers_dataset.customer_id}
+  - {from: olist_order_payments_dataset.order_id, to: olist_orders_dataset.order_id}
+  - {from: olist_order_reviews_dataset.order_id, to: olist_orders_dataset.order_id}
+  - {from: olist_products_dataset.product_category_name, to: product_category_name_translation.product_category_name}
+
+decisions:
+  - date: 2026-12-08
+    question: nomes dos arquivos (olist_*_dataset.csv)
+    choice: mantidos os originais
+    why: >
+      é o dado público como ele é; o perfilamento não acha ligação com esses nomes, e isso
+      é reportado como limite real. Corrigir o código agora seria mexer depois de ver o resultado
+  - date: 2026-12-08
+    question: o pedido (orders) é fato?
+    choice: sim, fato de snapshot acumulado com as 5 datas
+    why: caso de livro (Kimball, cap. 4) para acompanhar o pedido de ponta a ponta
+  - date: 2026-12-08
+    question: a geolocalização é dimensão?
+    choice: não
+    why: >
+      cidade e estado já estão no cliente e no vendedor; a tabela tem várias coordenadas
+      por prefixo de CEP, sem chave única, e ligá-la duplicaria linhas
+  - date: 2026-12-08
+    question: forma de pagamento
+    choice: dimensão derivada (forma_pagamento)
+    why: critério de 2026-12-06, o que um DW real teria; mesmo tratamento da promoção do varejo
+  - date: 2026-12-08
+    question: tradução da categoria e customer_unique_id
+    choice: atributos (do produto e do cliente), não dimensões
+    why: Kimball achata a hierarquia na dimensão; a tradução é um rótulo da categoria
+  - date: 2026-12-08
+    question: título e texto do comentário da avaliação
+    choice: degenerados no fato da avaliação
+    why: >
+      decisão do Iago: o comentário é inerente à avaliação. Ele é um por avaliação e não
+      se repete (41% das avaliações têm texto), então uma dimensão de comentário teria uma
+      linha por linha do fato, sem ganho; descartar perderia informação que um DW real guarda
+  - date: 2026-12-08
+    question: revisão dos demais pontos (preço aditivo, parcelas não aditivas, avaliação como fato, cliente por customer_id, sequências fora do fato, status degenerado, tradução e medidas do produto como atributos, cliente e data herdados)
+    choice: todos mantidos
+    why: >
+      revisão do Iago pela página do gabarito. Sobre o cliente: a origem cria um customer_id
+      por pedido (99.441 pedidos, 99.441 ids, 96.096 pessoas; 250 recompradores mudaram de CEP),
+      o que equivale a uma dimensão tipo 2 com o customer_unique_id como chave durável

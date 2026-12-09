@@ -1,0 +1,182 @@
+# Modelo dimensional de referência: AdventureWorks, fatia de vendas (test_data/adventureworks_sales)
+# Diferente dos outros cenários, este gabarito NÃO foi desenhado pelo autor: ele traduz a
+# estrutura do AdventureWorksDW oficial da Microsoft (FactInternetSales, FactResellerSales e
+# FactCurrencyRate, com as dimensões que eles usam) para a regra de casamento por tabela e
+# coluna de origem. Só a estrutura do DW é usada, não os dados dele.
+# Fonte: microsoft/sql-server-samples, data-warehouse-install-script/instawdbdw.sql (MIT).
+# Rascunho em 2026-12-08, antes de qualquer execução do DW-AI neste cenário.
+#
+# A tradução exige algumas adaptações, registradas em `decisions`. Nenhuma delas acrescenta
+# ou tira elemento do DW oficial por conveniência da ferramenta.
+
+status: rascunho em 2026-12-08, a revisar com o Iago (só as adaptações em decisions)
+scenario: adventureworks
+source_folder: test_data/adventureworks_sales
+business_process: [venda, cambio]
+reference_dw: AdventureWorksDW (Microsoft)
+
+facts:
+  - id: venda_item
+    source_table: sales_order_detail
+    grain: uma linha por item de pedido (sales_order_detail_id)
+    justification: >
+      FactInternetSales e FactResellerSales têm o grão da linha do pedido (SalesOrderNumber +
+      SalesOrderLineNumber) e saem das mesmas tabelas de origem; pela regra de casamento,
+      viram um fato só (ver decisão 1).
+    measures:
+      - {column: order_qty, additivity: aditiva, dw: OrderQuantity}
+      - {column: unit_price, additivity: nao_aditiva, dw: UnitPrice}
+      - {column: unit_price_discount, additivity: nao_aditiva, dw: UnitPriceDiscountPct}
+      - {column: line_total, additivity: aditiva, dw: SalesAmount}
+      - {column: product.standard_cost, additivity: nao_aditiva, dw: ProductStandardCost, inherited_from: product}
+      - {column: sales_order_header.tax_amt, additivity: aditiva, dw: TaxAmt, inherited_from: sales_order_header}
+      - {column: sales_order_header.freight, additivity: aditiva, dw: Freight, inherited_from: sales_order_header}
+    dimensions:
+      - {dimension: produto, via: sales_order_detail.product_id}
+      - {dimension: promocao, via: sales_order_detail.special_offer_id}
+      - {dimension: cliente, via: sales_order_header.customer_id, inherited_from: sales_order_header}
+      - {dimension: revendedor, via: customer.store_id, inherited_from: customer}
+      - {dimension: vendedor, via: sales_order_header.sales_person_id, inherited_from: sales_order_header}
+      - {dimension: territorio, via: sales_order_header.territory_id, inherited_from: sales_order_header}
+      - {dimension: moeda, via: currency_rate.to_currency_code, inherited_from: currency_rate}
+    dates:
+      - {column: sales_order_header.order_date, role: data_pedido, inherited_from: sales_order_header}
+      - {column: sales_order_header.due_date, role: data_vencimento, inherited_from: sales_order_header}
+      - {column: sales_order_header.ship_date, role: data_envio, inherited_from: sales_order_header}
+    degenerate_dimensions:
+      [sales_order_id, carrier_tracking_number, sales_order_header.sales_order_number,
+       sales_order_header.revision_number, sales_order_header.purchase_order_number]
+    not_measures:
+      - {column: modified_date, reason: "auditoria do sistema, não é data de negócio"}
+      - {column: rowguid, reason: "identificador técnico de replicação"}
+
+  - id: taxa_cambio
+    source_table: currency_rate
+    grain: uma linha por moeda por dia (currency_rate_id)
+    justification: FactCurrencyRate (CurrencyKey, DateKey, AverageRate, EndOfDayRate).
+    measures:
+      - {column: average_rate, additivity: nao_aditiva, dw: AverageRate}
+      - {column: end_of_day_rate, additivity: nao_aditiva, dw: EndOfDayRate}
+    dimensions:
+      - {dimension: moeda, via: currency_rate.to_currency_code}
+    dates:
+      - {column: currency_rate_date, role: data_cotacao}
+    degenerate_dimensions: []
+    not_measures:
+      - {column: from_currency_code, reason: "sempre USD; o DW guarda só a moeda de destino"}
+      - {column: modified_date, reason: "auditoria do sistema"}
+
+dimensions:
+  - id: produto
+    source_table: product
+    natural_key: product_id
+    justification: DimProduct (ProductAlternateKey = ProductNumber; aqui a chave de origem é product_id).
+    not_measures:
+      - {column: standard_cost, reason: "atributo; no fato entra como ProductStandardCost"}
+      - {column: list_price, reason: "atributo"}
+      - {column: safety_stock_level, reason: "atributo"}
+      - {column: reorder_point, reason: "atributo"}
+      - {column: weight, reason: "atributo"}
+      - {column: days_to_manufacture, reason: "atributo"}
+  - id: subcategoria
+    source_table: product_subcategory
+    natural_key: product_subcategory_id
+    justification: DimProductSubcategory, ligada ao produto (snowflake do DW oficial), não ao fato.
+  - id: categoria
+    source_table: product_category
+    natural_key: product_category_id
+    justification: DimProductCategory, ligada à subcategoria (snowflake do DW oficial).
+  - id: cliente
+    source_table: customer
+    natural_key: customer_id
+    justification: DimCustomer (cliente pessoa física da venda pela internet; nome e dados vêm de person).
+  - id: revendedor
+    source_table: store
+    natural_key: business_entity_id
+    justification: DimReseller (loja revendedora da venda por revenda).
+  - id: vendedor
+    source_table: sales_person
+    natural_key: business_entity_id
+    justification: DimEmployee no papel de vendedor (ver decisão 4).
+    not_measures:
+      - {column: sales_quota, reason: "atributo; a meta tem fato próprio no DW (FactSalesQuota), fora da fatia"}
+      - {column: bonus, reason: "atributo"}
+      - {column: commission_pct, reason: "atributo"}
+      - {column: sales_ytd, reason: "acumulado do ano, atributo derivado"}
+      - {column: sales_last_year, reason: "atributo derivado"}
+  - id: territorio
+    source_table: sales_territory
+    natural_key: territory_id
+    justification: DimSalesTerritory.
+    not_measures:
+      - {column: sales_ytd, reason: "acumulado, atributo derivado"}
+      - {column: sales_last_year, reason: "atributo derivado"}
+      - {column: cost_ytd, reason: "atributo derivado"}
+      - {column: cost_last_year, reason: "atributo derivado"}
+  - id: promocao
+    source_table: special_offer
+    natural_key: special_offer_id
+    justification: DimPromotion.
+  - id: moeda
+    source_table: currency
+    natural_key: currency_code
+    justification: DimCurrency.
+
+date_dimension:
+  required: true
+  justification: DimDate em papéis de pedido, vencimento e envio (role-playing) e na cotação do câmbio.
+
+relationships:
+  - {from: sales_order_detail.sales_order_id, to: sales_order_header.sales_order_id}
+  - {from: sales_order_detail.product_id, to: product.product_id}
+  - {from: sales_order_detail.special_offer_id, to: special_offer.special_offer_id}
+  - {from: sales_order_header.customer_id, to: customer.customer_id}
+  - {from: sales_order_header.sales_person_id, to: sales_person.business_entity_id}
+  - {from: sales_order_header.territory_id, to: sales_territory.territory_id}
+  - {from: sales_order_header.currency_rate_id, to: currency_rate.currency_rate_id}
+  - {from: customer.person_id, to: person.business_entity_id}
+  - {from: customer.store_id, to: store.business_entity_id}
+  - {from: customer.territory_id, to: sales_territory.territory_id}
+  - {from: store.sales_person_id, to: sales_person.business_entity_id}
+  - {from: sales_person.territory_id, to: sales_territory.territory_id}
+  - {from: product.product_subcategory_id, to: product_subcategory.product_subcategory_id}
+  - {from: product_subcategory.product_category_id, to: product_category.product_category_id}
+  - {from: currency_rate.from_currency_code, to: currency.currency_code}
+  - {from: currency_rate.to_currency_code, to: currency.currency_code}
+
+decisions:
+  - date: 2026-12-08
+    question: o DW tem dois fatos de venda (internet e revenda); aqui é um ou dois?
+    choice: um fato (venda_item), com o canal no cabeçalho (online_order_flag)
+    why: >
+      os dois saem de sales_order_detail + sales_order_header, separados por um filtro
+      (OnlineOrderFlag). A regra de casamento compara pela tabela de origem, e o DW-AI
+      não gera fato filtrado; dois fatos da mesma tabela contariam como sobra
+  - date: 2026-12-08
+    question: o cabeçalho do pedido é fato?
+    choice: não; imposto e frete entram no item, como no DW
+    why: >
+      o DW não tem fato no grão do pedido; ele rateia TaxAmt e Freight pela linha. Por
+      isso essas medidas aparecem no item como herdadas do cabeçalho (diferente do varejo,
+      onde o gabarito do autor manteve um fato de pedido)
+  - date: 2026-12-08
+    question: medidas calculadas do DW (ExtendedAmount, DiscountAmount, TotalProductCost)
+    choice: fora da comparação
+    why: não existem como coluna na origem; são contas feitas na carga
+  - date: 2026-12-08
+    question: DimEmployee
+    choice: a dimensão vendedor sai de sales_person
+    why: >
+      na fatia de vendas o único papel de funcionário é o vendedor; a tabela Employee
+      (290 funcionários, dados de RH) ficou fora da fatia
+  - date: 2026-12-08
+    question: DimGeography e FactInternetSalesReason
+    choice: fora da fatia
+    why: >
+      a geografia exige endereço (BusinessEntityAddress, Address, StateProvince), três
+      tabelas a mais só para atributos; o motivo da venda é uma ponte muitos-para-muitos
+      que o formato do DW-AI não representa
+  - date: 2026-12-08
+    question: person é dimensão?
+    choice: não; é a fonte dos atributos do cliente (nome, tipo de pessoa)
+    why: no DW, os campos de person entram dentro de DimCustomer e DimEmployee

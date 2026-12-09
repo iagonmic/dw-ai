@@ -1,0 +1,239 @@
+{
+  "facts": [
+    {
+      "name": "fct_order",
+      "source_table": "orders",
+      "grain": "One row per orders source record, identified by order_id.",
+      "measures": [
+        "gross_amount",
+        "discount_amount",
+        "tax_amount",
+        "shipping_amount",
+        "net_amount"
+      ],
+      "measure_additivity": {
+        "gross_amount": "additive",
+        "discount_amount": "additive",
+        "tax_amount": "additive",
+        "shipping_amount": "additive",
+        "net_amount": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_id",
+        "order_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_id"
+        },
+        {
+          "dimension": "dim_store",
+          "source_column": "store_id",
+          "dimension_key": "store_id"
+        },
+        {
+          "dimension": "dim_employee",
+          "source_column": "employee_id",
+          "dimension_key": "employee_id"
+        },
+        {
+          "dimension": "dim_promotion",
+          "source_column": "coupon_code",
+          "dimension_key": "coupon_code"
+        }
+      ],
+      "date_columns": [
+        "order_date"
+      ],
+      "description": "Order-header financial fact at one row per order. Header amounts are additive across orders. coupon_code is modeled as a promotion dimension; created_at and updated_at are audit timestamps, not business-date roles."
+    },
+    {
+      "name": "fct_order_item",
+      "source_table": "order_items",
+      "grain": "One row per order_items source record, identified by order_item_id.",
+      "measures": [
+        "quantity",
+        "unit_price",
+        "unit_cost",
+        "line_discount",
+        "line_tax",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "quantity": "additive",
+        "unit_price": "non_additive",
+        "unit_cost": "non_additive",
+        "line_discount": "additive",
+        "line_tax": "additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_item_id",
+        "order_id",
+        "line_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": "product_id"
+        }
+      ],
+      "date_columns": [
+        "ship_date",
+        "delivery_date"
+      ],
+      "description": "Order-line fact at one row per order item. order_id is retained as a degenerate dimension because the order header is a separate fact, not a descriptive order dimension. Unit prices and costs are non-additive; line amounts and quantity are additive."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "customers",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_code",
+        "customer_name",
+        "email",
+        "phone",
+        "segment",
+        "loyalty_tier",
+        "signup_date",
+        "birth_year",
+        "gender",
+        "city",
+        "state",
+        "country",
+        "postal_code",
+        "marketing_opt_in",
+        "preferred_channel",
+        "account_status",
+        "last_purchase_date",
+        "credit_limit"
+      ],
+      "description": "Customer profile dimension keyed by customers.customer_id. Includes customer attributes and profile dates; signup_date and last_purchase_date are descriptive attributes, not fact date roles."
+    },
+    {
+      "name": "dim_employee",
+      "source_table": "employees",
+      "natural_key": "employee_id",
+      "surrogate_key": "employee_key",
+      "columns": [
+        "employee_code",
+        "employee_name",
+        "role",
+        "department",
+        "hire_date",
+        "store_id",
+        "manager_id",
+        "employment_type",
+        "active"
+      ],
+      "description": "Employee dimension keyed by employees.employee_id. store_id and manager_id are retained as source attributes; the available profiles do not establish whether employee assignments are historically tracked."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "products",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "sku",
+        "product_name",
+        "category",
+        "subcategory",
+        "brand",
+        "color",
+        "size",
+        "unit_cost",
+        "list_price",
+        "standard_margin",
+        "launch_date",
+        "active",
+        "supplier_name",
+        "supplier_country",
+        "weight_kg",
+        "warranty_months"
+      ],
+      "description": "Product dimension keyed by products.product_id. Product price, cost, and margin fields are retained as descriptive source attributes and are not treated as order-line measures."
+    },
+    {
+      "name": "dim_promotion",
+      "source_table": "orders",
+      "natural_key": "coupon_code",
+      "surrogate_key": "promotion_key",
+      "columns": [
+        "coupon_code"
+      ],
+      "description": "Derived promotion dimension from orders.coupon_code, which has six observed distinct values and is nullable. It supports grouping orders by applied coupon; no promotion name, terms, or validity dates are present in the source."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "stores",
+      "natural_key": "store_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "store_code",
+        "store_name",
+        "channel",
+        "region",
+        "city",
+        "state",
+        "country",
+        "opened_date",
+        "manager_name",
+        "square_meters",
+        "active"
+      ],
+      "description": "Store dimension keyed by stores.store_id, with location, channel, and store attributes. opened_date is descriptive rather than a fact date role."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension for the business date roles in fct_order and fct_order_item. Each date role is joined independently to this dimension."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The profiled candidate keys and high-confidence relationships are treated as valid for the proposed model: orders.customer_id to customers.customer_id, orders.store_id to stores.store_id, orders.employee_id to employees.employee_id, order_items.order_id to orders.order_id, and order_items.product_id to products.product_id.",
+    "orders.coupon_code identifies the applied promotion when populated. The source contains no promotion descriptions, so the derived dimension contains only coupon_code.",
+    "Amounts in orders and order_items are treated as monetary values in the single observed currency, BRL; currency is constant in the profile and is not modeled as a separate dimension.",
+    "The plan models current dimension attributes from the provided tables. No effective-date or history columns establish a slowly changing dimension strategy."
+  ],
+  "unresolved_questions": [
+    "Are orders.gross_amount, discount_amount, tax_amount, shipping_amount, and net_amount consistently defined at the order-header level, and should they reconcile to the corresponding order_items amounts?",
+    "Does a missing orders.coupon_code mean that no promotion was applied, or can it also indicate unknown or unrecorded promotion data?",
+    "Are employees.store_id and employees.manager_id valid current assignments only, or are historical employee and manager assignments required for order reporting?",
+    "Should delivery_city and delivery_state from orders be modeled as a delivery-location dimension? The profile does not establish a reliable location key or whether city names are unique across states.",
+    "Are ship_date and delivery_date the only business-date roles required for order items? The source order date exists on orders and is intentionally not copied to order_items without an explicitly approved header join."
+  ],
+  "confidence": 0.836,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.583,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 0.95,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.315
+  },
+  "rationale": "The model separates the two observed event grains: orders has 10 rows and a candidate key order_id, while order_items has 17 rows and a candidate key order_item_id. Their distinct amount fields belong to their respective grains, so order header totals are not repeated across item rows. The order_items relationship evidence supports direct product and order-header links; order_id is therefore retained as a degenerate identifier rather than turning the transactional orders table into a conventional descriptive dimension. customers, employees, products, and stores provide distinct entity keys and descriptive attributes, so they are modeled as dimensions. orders.coupon_code is a low-cardinality, nullable code with six observed values and no separate promotion table; it is modeled as a derived promotion dimension and referenced once from fct_order. order_date, ship_date, and delivery_date are the business dates used as date roles. orders.created_at and orders.updated_at are audit timestamps, while customer signup and last-purchase dates, employee hire_date, product launch_date, and store opened_date are dimension attributes. The fallback's dim_order mixes transaction identifiers, foreign keys, and measures into a dimension, so this plan omits it; the order header remains a fact and its identifiers remain degenerate dimensions where needed.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "openai/gpt-6-luna",
+  "ai_response_id": "chatcmpl-nycR0lIXa1n59zADCiAbSD9NJEKDc",
+  "ai_prompt_tokens": 8296,
+  "ai_completion_tokens": 4084,
+  "ai_error": null
+}

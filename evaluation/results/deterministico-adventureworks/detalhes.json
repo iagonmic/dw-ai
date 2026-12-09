@@ -1,0 +1,279 @@
+{
+  "gerado_em": "2026-12-08T12:46:45+00:00",
+  "dw_ai_versao": "0.2.0",
+  "git_commit": "dbba663",
+  "provedor": null,
+  "modelo": null,
+  "temperatura": null,
+  "prompt": null,
+  "cenarios": {
+    "adventureworks": {
+      "tabelas": 13,
+      "relacionamentos_perfil": {
+        "vp": 5,
+        "fp": 0,
+        "fn": 11,
+        "precisao": 1.0,
+        "revocacao": 0.3125,
+        "f1": 0.47619047619047616
+      },
+      "execucoes": {
+        "deterministico": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [
+                [
+                  "currency_rate"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header"
+                ],
+                [
+                  "sales_person"
+                ],
+                [
+                  "sales_territory"
+                ]
+              ]
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "territorio"
+                ],
+                [
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_currency_rate"
+                ],
+                [
+                  "extra:dim_person"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.average_rate"
+                ],
+                [
+                  "currency_rate",
+                  "currency_rate.end_of_day_rate"
+                ],
+                [
+                  "sales_order_detail",
+                  "product.standard_cost"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.tax_amt"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.online_order_flag"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.status"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sub_total"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.tax_amt"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.total_due"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.bonus"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.commission_pct"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.sales_quota"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.sales_ytd"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.cost_ytd"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.sales_ytd"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "cliente"
+                ],
+                [
+                  "sales_order_detail",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "revendedor"
+                ],
+                [
+                  "sales_order_detail",
+                  "territorio"
+                ],
+                [
+                  "sales_order_detail",
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "extra:dim_customer:sales_order_header.customer_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.currency_rate_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.ship_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.ship_date"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.modified_date"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.modified_date"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.sales_order_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.sales_order_number"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.account_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.credit_card_approval_code"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sales_order_number"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.country_region_code"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 14,
+            "modelos_ok": 14,
+            "erros_execucao": {},
+            "testes_total": 41,
+            "testes_ok": 41,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          }
+        }
+      }
+    }
+  }
+}

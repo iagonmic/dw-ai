@@ -1,0 +1,305 @@
+{
+  "facts": [
+    {
+      "name": "fct_sales_order_detail",
+      "source_table": "sales_order_detail",
+      "grain": "One row per sales_order_detail source record.",
+      "measures": [
+        "order_qty",
+        "unit_price",
+        "unit_price_discount",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "order_qty": "additive",
+        "unit_price": "non_additive",
+        "unit_price_discount": "non_additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "carrier_tracking_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": "product_id"
+        },
+        {
+          "dimension": "dim_special_offer",
+          "source_column": "special_offer_id",
+          "dimension_key": "special_offer_id"
+        }
+      ],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Fact table generated from source table sales_order_detail."
+    },
+    {
+      "name": "fct_sales_order_header",
+      "source_table": "sales_order_header",
+      "grain": "One row per sales_order_header source record.",
+      "measures": [
+        "status",
+        "online_order_flag",
+        "sub_total",
+        "tax_amt",
+        "freight",
+        "total_due"
+      ],
+      "measure_additivity": {
+        "status": "additive",
+        "online_order_flag": "additive",
+        "sub_total": "additive",
+        "tax_amt": "additive",
+        "freight": "additive",
+        "total_due": "additive"
+      },
+      "degenerate_dimensions": [
+        "revision_number",
+        "sales_order_number",
+        "purchase_order_number",
+        "account_number",
+        "credit_card_approval_code"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_id"
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "due_date",
+        "ship_date",
+        "modified_date"
+      ],
+      "description": "Fact table generated from source table sales_order_header."
+    },
+    {
+      "name": "fct_sales_person",
+      "source_table": "sales_person",
+      "grain": "One row per sales_person source record.",
+      "measures": [
+        "sales_quota",
+        "bonus",
+        "commission_pct",
+        "sales_ytd"
+      ],
+      "measure_additivity": {
+        "sales_quota": "additive",
+        "bonus": "additive",
+        "commission_pct": "non_additive",
+        "sales_ytd": "additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Fact table generated from source table sales_person."
+    },
+    {
+      "name": "fct_sales_territory",
+      "source_table": "sales_territory",
+      "grain": "One row per sales_territory source record.",
+      "measures": [
+        "sales_ytd",
+        "cost_ytd"
+      ],
+      "measure_additivity": {
+        "sales_ytd": "additive",
+        "cost_ytd": "additive"
+      },
+      "degenerate_dimensions": [
+        "country_region_code"
+      ],
+      "dimensions": [],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Fact table generated from source table sales_territory."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_currency",
+      "source_table": "currency",
+      "natural_key": null,
+      "surrogate_key": "currency_key",
+      "columns": [
+        "currency_code",
+        "name"
+      ],
+      "description": "Dimension generated from source table currency."
+    },
+    {
+      "name": "dim_currency_rate",
+      "source_table": "currency_rate",
+      "natural_key": "currency_rate_id",
+      "surrogate_key": "currency_rate_key",
+      "columns": [
+        "from_currency_code",
+        "to_currency_code",
+        "average_rate",
+        "end_of_day_rate"
+      ],
+      "description": "Dimension generated from source table currency_rate."
+    },
+    {
+      "name": "dim_customer",
+      "source_table": "customer",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "person_id",
+        "store_id",
+        "territory_id",
+        "account_number",
+        "rowguid"
+      ],
+      "description": "Dimension generated from source table customer."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension generated from temporal columns detected in fact tables."
+    },
+    {
+      "name": "dim_person",
+      "source_table": "person",
+      "natural_key": null,
+      "surrogate_key": "person_key",
+      "columns": [
+        "business_entity_id",
+        "person_type",
+        "name_style",
+        "title",
+        "first_name",
+        "middle_name",
+        "last_name",
+        "suffix",
+        "email_promotion",
+        "rowguid"
+      ],
+      "description": "Dimension generated from source table person."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "product",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "name",
+        "product_number",
+        "make_flag",
+        "finished_goods_flag",
+        "color",
+        "safety_stock_level",
+        "reorder_point",
+        "standard_cost",
+        "list_price",
+        "size",
+        "size_unit_measure_code",
+        "weight_unit_measure_code",
+        "weight",
+        "days_to_manufacture",
+        "product_line",
+        "class",
+        "style",
+        "product_subcategory_id",
+        "product_model_id",
+        "discontinued_date",
+        "rowguid"
+      ],
+      "description": "Dimension generated from source table product."
+    },
+    {
+      "name": "dim_product_category",
+      "source_table": "product_category",
+      "natural_key": "product_category_id",
+      "surrogate_key": "product_category_key",
+      "columns": [
+        "name",
+        "rowguid"
+      ],
+      "description": "Dimension generated from source table product_category."
+    },
+    {
+      "name": "dim_product_subcategory",
+      "source_table": "product_subcategory",
+      "natural_key": "product_subcategory_id",
+      "surrogate_key": "product_subcategory_key",
+      "columns": [
+        "product_category_id",
+        "name",
+        "rowguid"
+      ],
+      "description": "Dimension generated from source table product_subcategory."
+    },
+    {
+      "name": "dim_special_offer",
+      "source_table": "special_offer",
+      "natural_key": "special_offer_id",
+      "surrogate_key": "special_offer_key",
+      "columns": [
+        "description",
+        "discount_pct",
+        "type",
+        "category",
+        "min_qty",
+        "max_qty",
+        "rowguid"
+      ],
+      "description": "Dimension generated from source table special_offer."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "store",
+      "natural_key": null,
+      "surrogate_key": "store_key",
+      "columns": [
+        "business_entity_id",
+        "name",
+        "sales_person_id",
+        "rowguid"
+      ],
+      "description": "Dimension generated from source table store."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "This model was generated from schema, profiling statistics, and bounded samples.",
+    "Review grains, measures, and relationship tests before using the dbt project in production."
+  ],
+  "unresolved_questions": [],
+  "confidence": 0.976,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.949,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 0.975,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.925
+  },
+  "rationale": "Deterministic Kimball heuristics identified transaction-like fact tables, descriptive dimensions, measures, and date columns.",
+  "generation_method": "deterministic",
+  "ai_provider": null,
+  "ai_model": null,
+  "ai_response_id": null,
+  "ai_prompt_tokens": null,
+  "ai_completion_tokens": null,
+  "ai_error": null
+}

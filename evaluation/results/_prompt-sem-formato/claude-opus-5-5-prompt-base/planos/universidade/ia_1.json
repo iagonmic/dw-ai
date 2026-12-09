@@ -1,0 +1,246 @@
+{
+  "facts": [
+    {
+      "name": "fct_enrollment",
+      "source_table": "enrollments",
+      "grain": "One row per student enrollment in a course component offering, uniquely identified by enrollments.enrollment_id.",
+      "measures": [
+        "final_grade",
+        "attendance_percentage",
+        "hours_attempted"
+      ],
+      "measure_additivity": {
+        "final_grade": "non_additive",
+        "attendance_percentage": "non_additive",
+        "hours_attempted": "additive"
+      },
+      "degenerate_dimensions": [
+        "enrollment_id",
+        "year",
+        "term",
+        "class_section",
+        "enrollment_status",
+        "campus",
+        "delivery_mode",
+        "failed_for_absence"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_student",
+          "source_column": "student_id",
+          "dimension_key": "student_id"
+        },
+        {
+          "dimension": "dim_course_component",
+          "source_column": "course_component_id",
+          "dimension_key": "course_component_id"
+        },
+        {
+          "dimension": "dim_instructor",
+          "source_column": "instructor_id",
+          "dimension_key": "instructor_id"
+        }
+      ],
+      "date_columns": [
+        "enrollment_date",
+        "completion_date"
+      ],
+      "description": "Transactional enrollment fact. Each row records one student taking one course component (enrollments.course_component_id) taught by one instructor (enrollments.instructor_id) in a given academic year and term. final_grade and attendance_percentage should be averaged rather than summed. final_grade and completion_date are null in 40% of rows, which likely corresponds to enrollments that are not yet completed or were cancelled. hours_attempted can be summed across students and components. Low-cardinality enrollment attributes are kept on the fact as degenerate dimensions instead of being placed in a separate junk dimension."
+    },
+    {
+      "name": "fct_program_curriculum",
+      "source_table": "program_courses",
+      "grain": "Assumed: one row per program structure (program_structure_id), module (module_id), and course component (course_component_id). This grain must be validated with a uniqueness test.",
+      "measures": [
+        "module_hours",
+        "total_program_hours"
+      ],
+      "measure_additivity": {
+        "module_hours": "non_additive",
+        "total_program_hours": "non_additive"
+      },
+      "degenerate_dimensions": [
+        "program_structure_id",
+        "module_id",
+        "module_code",
+        "module_name",
+        "module_sequence",
+        "term",
+        "component_code",
+        "program_structure_active"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_program",
+          "source_column": "course_id",
+          "dimension_key": "course_id"
+        },
+        {
+          "dimension": "dim_course_component",
+          "source_column": "course_component_id",
+          "dimension_key": "course_component_id"
+        },
+        {
+          "dimension": "dim_instructor",
+          "source_column": "coordinator_instructor_id",
+          "dimension_key": "instructor_id"
+        }
+      ],
+      "date_columns": [],
+      "description": "Factless or coverage-style fact that maps programs (course_id) through program structures and modules to the course components that make up the curriculum. The coordinator is a role-playing use of dim_instructor. module_hours repeats for every component in a module, and total_program_hours repeats for every row in a program structure, so neither should be summed across this grain. They are retained only as reference values."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_student",
+      "source_table": "students",
+      "natural_key": "student_id",
+      "surrogate_key": "student_key",
+      "columns": [
+        "student_number",
+        "first_name",
+        "last_name",
+        "gender",
+        "marital_status",
+        "declared_race",
+        "student_level",
+        "course_id",
+        "curriculum_id",
+        "program_structure_id",
+        "entry_year",
+        "entry_term",
+        "student_status",
+        "admission_type",
+        "household_members",
+        "completed_hours",
+        "pending_hours",
+        "gpa",
+        "birth_year",
+        "income_band",
+        "home_state",
+        "origin_country"
+      ],
+      "description": "Student dimension keyed on students.student_id. It includes demographic attributes, the student's program (course_id, curriculum_id, program_structure_id), and current-state academic progress attributes (gpa, completed_hours, pending_hours, student_status). These are snapshot values and should be handled as Type 1 attributes or with dbt snapshots if history is needed. first_name, last_name, declared_race, and income_band are sensitive and should be access-controlled."
+    },
+    {
+      "name": "dim_course_component",
+      "source_table": "course_components",
+      "natural_key": "course_component_id",
+      "surrogate_key": "course_component_key",
+      "columns": [
+        "component_detail_id",
+        "component_code",
+        "component_name",
+        "lecture_hours",
+        "lab_hours",
+        "total_hours",
+        "lecture_credits",
+        "lab_credits",
+        "internship_credits",
+        "online_hours",
+        "department_code",
+        "component_level",
+        "academic_unit",
+        "department_name",
+        "center_code",
+        "center_name",
+        "max_enrollments",
+        "component_type",
+        "exclude_from_evaluation",
+        "active"
+      ],
+      "description": "Course component (subject or discipline) dimension keyed on course_components.course_component_id. It carries workload and credit attributes and a denormalized organizational hierarchy: department_code/department_name, then center_code/center_name. The hour and credit columns are descriptive attributes of the component. They are not enrollment measures."
+    },
+    {
+      "name": "dim_instructor",
+      "source_table": "instructors",
+      "natural_key": "instructor_id",
+      "surrogate_key": "instructor_key",
+      "columns": [
+        "person_number",
+        "gender",
+        "employment_type",
+        "department_code",
+        "department_name",
+        "center_code",
+        "center_name",
+        "employment_status",
+        "job_title",
+        "hire_year",
+        "termination_year",
+        "degree_level",
+        "workload",
+        "email"
+      ],
+      "description": "Instructor dimension keyed on instructors.instructor_id. It is used both as the teaching instructor (enrollments.instructor_id) and as the program coordinator (program_courses.coordinator_instructor_id). email is PII. termination_year is null for 75% of rows, which reflects instructors who are still employed."
+    },
+    {
+      "name": "dim_program",
+      "source_table": "program_courses",
+      "natural_key": "course_id",
+      "surrogate_key": "program_key",
+      "columns": [
+        "course_name",
+        "school_name",
+        "campus",
+        "course_active",
+        "knowledge_area_id",
+        "external_code",
+        "shift"
+      ],
+      "description": "Academic program (degree course) dimension, deduplicated from program_courses to one row per course_id. It is built only from attributes expected to depend on course_id alone. Structure-, module-, and component-level columns stay in fct_program_curriculum. students.course_id can be related to this dimension, but that relationship was not detected by profiling and is treated as an attribute linkage only."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Generated calendar dimension. It role-plays as enrollment date and completion date for fct_enrollment (enrollments.enrollment_date, enrollments.completion_date)."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "enrollments.enrollment_id is unique (10 distinct values in 10 rows) and defines the grain of fct_enrollment.",
+    "Null final_grade and completion_date (40% of enrollments) represent enrollments that are not completed, such as in-progress, dropped, or cancelled ones. They are not data errors, and averages of final_grade should exclude these nulls.",
+    "Academic year and term (enrollments.year, enrollments.term) are kept as degenerate attributes because no academic calendar table exists. A dim_academic_term could be added later.",
+    "program_courses is a curriculum mapping table, not a clean dimension: course_id has only 4 distinct values across 6 rows, and course_component_id has 5. It is therefore modeled as fct_program_curriculum plus a deduplicated dim_program, replacing the fallback's dim_program_cours, which had no natural key.",
+    "In program_courses, the attributes course_name, school_name, campus, course_active, knowledge_area_id, external_code, and shift are assumed to depend functionally on course_id alone.",
+    "Department and center attributes are duplicated in course_components and instructors. They are kept denormalized in each dimension rather than split into a shared dim_department, to avoid introducing unverified joins.",
+    "Student progress metrics in students (gpa, completed_hours, pending_hours) are current-state snapshot values treated as dimension attributes. They are not additive facts.",
+    "The conclusions are based on very small samples (4–10 rows per table), so all cardinality and uniqueness conclusions must be confirmed with dbt unique and not_null tests."
+  ],
+  "unresolved_questions": [
+    "What is the true unique key of program_courses? Is it (program_structure_id, module_id, course_component_id), or does term also participate?",
+    "Does students.course_id reference program_courses.course_id, and does students.program_structure_id reference program_courses.program_structure_id? If so, should dim_student link to dim_program by key?",
+    "Is shift really an attribute of course_id, or does it vary by program_structure_id? The sample values 'Night' and 'Full-time' suggest the latter is possible.",
+    "Which enrollment_status values exist beyond 'Passed' and 'Failed'? Which of them count as completed versus active or cancelled?",
+    "Is final_grade on a 0–10 scale? Should attendance_percentage of 0 be read as no attendance or as missing data?",
+    "Do history requirements exist for student or instructor attributes, for example status, department, or gpa changes, that would require SCD Type 2?",
+    "Is the instructor on enrollments always one of the instructors who teaches that component, or can several instructors share a section?"
+  ],
+  "confidence": 0.825,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.55,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 0.98,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.2
+  },
+  "rationale": "The central business process is student enrollment, so enrollments becomes fct_enrollment at the enrollment_id grain. It has three conformed foreign keys, all detected with full confidence: student_id to students, course_component_id to course_components, and instructor_id to instructors. final_grade and attendance_percentage are marked non-additive (they should be averaged), and hours_attempted is additive. Unlike the fallback, the plan declares degenerate dimensions: enrollment_id, year, term, class_section, enrollment_status, campus, delivery_mode, and failed_for_absence. These are low-cardinality enrollment-level attributes with no source table of their own. enrollment_date and completion_date role-play against a generated dim_date. The fallback's dim_program_cours is not a valid dimension: it has no natural key, course_id repeats (4 distinct values in 6 rows), and it mixes program, program structure, module, and course component levels. That table is therefore split into two parts. The first is a deduplicated dim_program keyed on course_id, containing course_name, school_name, shift, and similar attributes. The second is a factless fct_program_curriculum that links programs to course components and to a coordinating instructor, using coordinator_instructor_id as a role-playing dim_instructor. module_hours and total_program_hours are flagged as non-additive because they repeat across components. dim_student, dim_course_component, and dim_instructor otherwise keep the fallback's sound column sets. Department and center hierarchies are deliberately not normalized into a shared dimension, to avoid unverified joins. Remaining uncertainty centers on the grain of program_courses and on the undetected links from students.course_id and students.program_structure_id, which are listed as unresolved questions.",
+  "generation_method": "ai",
+  "ai_provider": "Claude (assinatura, Claude Code CLI isolado)",
+  "ai_model": "claude-opus-5-5",
+  "ai_response_id": "ffa7b6ac-49ae-4f00-b42d-cea8a4ab8a24",
+  "ai_prompt_tokens": 12412,
+  "ai_completion_tokens": 5064,
+  "ai_error": null
+}

@@ -1,0 +1,325 @@
+{
+  "facts": [
+    {
+      "name": "fct_sales_order_detail",
+      "source_table": "sales_order_detail",
+      "grain": "One row per line item in a sales order.",
+      "measures": [
+        "order_qty",
+        "unit_price",
+        "unit_price_discount",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "order_qty": "additive",
+        "unit_price": "non_additive",
+        "unit_price_discount": "non_additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "carrier_tracking_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_special_offer",
+          "source_column": "special_offer_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Fact table at the sales order line item grain. Contains quantity, pricing, and discount details. Dimensions for product and special offer are directly from the source table. Additional dimensions (customer, sales person, territory, date) can be accessed by joining to fct_sales_order_header via sales_order_id."
+    },
+    {
+      "name": "fct_sales_order_header",
+      "source_table": "sales_order_header",
+      "grain": "One row per sales order header.",
+      "measures": [
+        "sub_total",
+        "tax_amt",
+        "freight",
+        "total_due"
+      ],
+      "measure_additivity": {
+        "sub_total": "additive",
+        "tax_amt": "additive",
+        "freight": "additive",
+        "total_due": "additive"
+      },
+      "degenerate_dimensions": [
+        "revision_number",
+        "sales_order_number",
+        "purchase_order_number",
+        "account_number",
+        "credit_card_approval_code",
+        "status",
+        "online_order_flag"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_person",
+          "source_column": "sales_person_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_territory",
+          "source_column": "territory_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_currency_rate",
+          "source_column": "currency_rate_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "due_date",
+        "ship_date",
+        "modified_date"
+      ],
+      "description": "Fact table at the sales order header grain. Contains order-level financial measures and references to customer, sales person, territory, and currency rate dimensions. Date columns are provided for temporal analysis."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_currency",
+      "source_table": "currency",
+      "natural_key": "currency_code",
+      "surrogate_key": "currency_key",
+      "columns": [
+        "currency_code",
+        "name"
+      ],
+      "description": "Dimension for currency codes and names."
+    },
+    {
+      "name": "dim_customer",
+      "source_table": "customer",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_id",
+        "person_id",
+        "store_id",
+        "territory_id",
+        "account_number",
+        "rowguid"
+      ],
+      "description": "Dimension for customers, including references to person and store."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension for date-based analysis."
+    },
+    {
+      "name": "dim_person",
+      "source_table": "person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "person_key",
+      "columns": [
+        "business_entity_id",
+        "person_type",
+        "name_style",
+        "title",
+        "first_name",
+        "middle_name",
+        "last_name",
+        "suffix",
+        "email_promotion",
+        "rowguid"
+      ],
+      "description": "Dimension for person details."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "product",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "product_id",
+        "name",
+        "product_number",
+        "make_flag",
+        "finished_goods_flag",
+        "color",
+        "safety_stock_level",
+        "reorder_point",
+        "standard_cost",
+        "list_price",
+        "size",
+        "size_unit_measure_code",
+        "weight_unit_measure_code",
+        "weight",
+        "days_to_manufacture",
+        "product_line",
+        "class",
+        "style",
+        "product_subcategory_id",
+        "product_model_id",
+        "discontinued_date",
+        "rowguid"
+      ],
+      "description": "Dimension for products."
+    },
+    {
+      "name": "dim_product_category",
+      "source_table": "product_category",
+      "natural_key": "product_category_id",
+      "surrogate_key": "product_category_key",
+      "columns": [
+        "product_category_id",
+        "name",
+        "rowguid"
+      ],
+      "description": "Dimension for product categories."
+    },
+    {
+      "name": "dim_product_subcategory",
+      "source_table": "product_subcategory",
+      "natural_key": "product_subcategory_id",
+      "surrogate_key": "product_subcategory_key",
+      "columns": [
+        "product_subcategory_id",
+        "product_category_id",
+        "name",
+        "rowguid"
+      ],
+      "description": "Dimension for product subcategories."
+    },
+    {
+      "name": "dim_sales_person",
+      "source_table": "sales_person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "sales_person_key",
+      "columns": [
+        "business_entity_id",
+        "territory_id",
+        "sales_quota",
+        "bonus",
+        "commission_pct",
+        "sales_ytd",
+        "sales_last_year",
+        "rowguid"
+      ],
+      "description": "Dimension for sales persons, including quota and bonus information."
+    },
+    {
+      "name": "dim_sales_territory",
+      "source_table": "sales_territory",
+      "natural_key": "territory_id",
+      "surrogate_key": "sales_territory_key",
+      "columns": [
+        "territory_id",
+        "name",
+        "country_region_code",
+        "territory_group",
+        "sales_ytd",
+        "sales_last_year",
+        "cost_ytd",
+        "cost_last_year",
+        "rowguid"
+      ],
+      "description": "Dimension for sales territories."
+    },
+    {
+      "name": "dim_special_offer",
+      "source_table": "special_offer",
+      "natural_key": "special_offer_id",
+      "surrogate_key": "special_offer_key",
+      "columns": [
+        "special_offer_id",
+        "description",
+        "discount_pct",
+        "type",
+        "category",
+        "min_qty",
+        "max_qty",
+        "rowguid"
+      ],
+      "description": "Dimension for special offers and discounts."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "store",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "business_entity_id",
+        "name",
+        "sales_person_id",
+        "rowguid"
+      ],
+      "description": "Dimension for stores."
+    },
+    {
+      "name": "dim_currency_rate",
+      "source_table": "currency_rate",
+      "natural_key": "currency_rate_id",
+      "surrogate_key": "currency_rate_key",
+      "columns": [
+        "currency_rate_id",
+        "currency_rate_date",
+        "from_currency_code",
+        "to_currency_code",
+        "average_rate",
+        "end_of_day_rate"
+      ],
+      "description": "Dimension for currency exchange rates. Note: This table contains time-dependent rates and could alternatively be modeled as a fact table."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The relationships provided (product to product_subcategory, product_subcategory to product_category, sales_order_detail to product and special_offer, sales_order_header to customer) are correct and complete for the model.",
+    "Additional relationships implied by naming conventions (e.g., sales_order_header.currency_rate_id to currency_rate.currency_rate_id, sales_order_header.sales_person_id to sales_person.business_entity_id, sales_order_header.territory_id to sales_territory.territory_id, customer.person_id to person.business_entity_id, customer.store_id to store.business_entity_id, product.product_subcategory_id to product_subcategory.product_subcategory_id, product_subcategory.product_category_id to product_category.product_category_id, sales_person.territory_id to sales_territory.territory_id) are valid foreign key relationships.",
+    "The grain of fct_sales_order_detail is one row per line item, and it can be joined to fct_sales_order_header via sales_order_id to access header-level dimensions.",
+    "The currency_rate table is modeled as a dimension; if rates are needed as measures, a fact table might be more appropriate.",
+    "The sales_person and sales_territory tables are modeled as dimensions rather than fact tables because they contain descriptive attributes and slowly changing measures.",
+    "The date dimension is generated from the temporal columns detected in fact tables and will cover the range of dates present in the source data."
+  ],
+  "unresolved_questions": [
+    "Should currency_rate be modeled as a fact table instead of a dimension? It contains time-dependent rates and might be better suited as a fact table for currency conversion.",
+    "Are there any other relationships not captured that should be included? For example, sales_order_header to credit_card, or sales_order_header to ship_method? These tables are not present in the dataset profile.",
+    "How should the dim_date be populated? The exact range and granularity need to be determined based on business requirements.",
+    "Should the dim_customer include flattened attributes from person and store, or should it remain as a snowflake with references? The current model uses references, but a star schema might be preferred for performance."
+  ],
+  "confidence": 0.927,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.949,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.375
+  },
+  "rationale": "We designed a Kimball dimensional model based on the provided dataset profile. The main transactional fact tables are fct_sales_order_detail and fct_sales_order_header, representing the most granular and header-level sales transactions. Dimensions include conformed dimensions for product, customer, person, store, special offer, currency, currency rate, sales person, sales territory, and date. We chose to model sales_person and sales_territory as dimensions rather than fact tables because they contain descriptive attributes and slowly changing measures that are more appropriately stored as dimension attributes. The currency_rate table is modeled as a dimension for simplicity, but it could alternatively be a fact table due to its time-dependent nature. We preserved source table and column names exactly. The model assumes that sales_order_detail can be linked to sales_order_header via sales_order_id to access header-level dimensions, though this join is not explicitly defined in the fact table dimensions. We also assume that all relationships not explicitly provided but implied by naming conventions are valid foreign key relationships. The date dimension is included to support temporal analysis.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796757953-jtdCqUTYpUk5kLHppvO4",
+  "ai_prompt_tokens": 13654,
+  "ai_completion_tokens": 11204,
+  "ai_error": null
+}

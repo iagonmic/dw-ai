@@ -1,7 +1,7 @@
 {
-  "gerado_em": "2026-12-08T00:48:42+00:00",
+  "gerado_em": "2026-12-08T19:37:11+00:00",
   "dw_ai_versao": "0.2.0",
-  "git_commit": "21f7c49",
+  "git_commit": "dbba663",
   "provedor": null,
   "modelo": null,
   "temperatura": null,
@@ -212,10 +212,6 @@
                 [
                   "order_items",
                   "extra:dim_order:order_items.order_id"
-                ],
-                [
-                  "orders",
-                  "extra:dim_order:orders.order_id"
                 ]
               ]
             },
@@ -250,10 +246,6 @@
                 [
                   "orders",
                   "orders.delivery_state"
-                ],
-                [
-                  "orders",
-                  "orders.order_number"
                 ]
               ],
               "sobrou": [
@@ -267,10 +259,6 @@
                 ],
                 [
                   "order_items",
-                  "order_items.order_item_id"
-                ],
-                [
-                  "order_items",
                   "order_items.return_reason"
                 ],
                 [
@@ -279,7 +267,19 @@
                 ],
                 [
                   "orders",
-                  "orders.order_id"
+                  "orders.coupon_code"
+                ],
+                [
+                  "orders",
+                  "orders.currency"
+                ],
+                [
+                  "orders",
+                  "orders.order_status"
+                ],
+                [
+                  "orders",
+                  "orders.payment_method"
                 ]
               ]
             }
@@ -289,8 +289,8 @@
             "modelos_total": 8,
             "modelos_ok": 8,
             "erros_execucao": {},
-            "testes_total": 33,
-            "testes_ok": 33,
+            "testes_total": 31,
+            "testes_ok": 31,
             "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
@@ -313,7 +313,7 @@
             },
             "ligacoes": {
               "melhora": 0,
-              "piora": 1,
+              "piora": 0,
               "neutra": 5
             },
             "datas": {
@@ -322,188 +322,13 @@
               "neutra": 5
             },
             "degeneradas": {
-              "melhora": 1,
+              "melhora": 0,
               "piora": 6,
-              "neutra": 1
+              "neutra": 3
             }
           }
         },
         "ia_2": {
-          "diferencas": {
-            "fatos": {
-              "faltou": [],
-              "sobrou": []
-            },
-            "dimensoes": {
-              "faltou": [
-                [
-                  "perfil_item"
-                ],
-                [
-                  "perfil_pedido"
-                ],
-                [
-                  "promocao"
-                ]
-              ],
-              "sobrou": [
-                [
-                  "extra:dim_order"
-                ]
-              ]
-            },
-            "medidas": {
-              "faltou": [],
-              "sobrou": []
-            },
-            "ligacoes": {
-              "faltou": [
-                [
-                  "order_items",
-                  "cliente"
-                ],
-                [
-                  "order_items",
-                  "funcionario"
-                ],
-                [
-                  "order_items",
-                  "loja"
-                ],
-                [
-                  "order_items",
-                  "perfil_item"
-                ],
-                [
-                  "order_items",
-                  "perfil_pedido"
-                ],
-                [
-                  "order_items",
-                  "promocao"
-                ],
-                [
-                  "orders",
-                  "perfil_pedido"
-                ],
-                [
-                  "orders",
-                  "promocao"
-                ]
-              ],
-              "sobrou": [
-                [
-                  "order_items",
-                  "extra:dim_order:order_items.order_id"
-                ],
-                [
-                  "orders",
-                  "extra:dim_order:orders.order_id"
-                ]
-              ]
-            },
-            "datas": {
-              "faltou": [
-                [
-                  "order_items",
-                  "orders.order_date"
-                ]
-              ],
-              "sobrou": [
-                [
-                  "orders",
-                  "orders.created_at"
-                ],
-                [
-                  "orders",
-                  "orders.updated_at"
-                ]
-              ]
-            },
-            "degeneradas": {
-              "faltou": [
-                [
-                  "order_items",
-                  "order_items.order_id"
-                ],
-                [
-                  "orders",
-                  "orders.delivery_city"
-                ],
-                [
-                  "orders",
-                  "orders.delivery_state"
-                ],
-                [
-                  "orders",
-                  "orders.order_number"
-                ]
-              ],
-              "sobrou": [
-                [
-                  "order_items",
-                  "order_items.fulfillment_status"
-                ],
-                [
-                  "order_items",
-                  "order_items.line_number"
-                ],
-                [
-                  "order_items",
-                  "order_items.return_reason"
-                ],
-                [
-                  "order_items",
-                  "order_items.returned_flag"
-                ]
-              ]
-            }
-          },
-          "problemas_plano": [],
-          "execucao_sql": {
-            "modelos_total": 8,
-            "modelos_ok": 8,
-            "erros_execucao": {},
-            "testes_total": 33,
-            "testes_ok": 33,
-            "testes_falhos": [],
-            "fanout": [],
-            "alias_duplicado": []
-          },
-          "mudancas_ia": {
-            "fatos": {
-              "melhora": 0,
-              "piora": 0,
-              "neutra": 2
-            },
-            "dimensoes": {
-              "melhora": 0,
-              "piora": 0,
-              "neutra": 5
-            },
-            "medidas": {
-              "melhora": 0,
-              "piora": 0,
-              "neutra": 11
-            },
-            "ligacoes": {
-              "melhora": 0,
-              "piora": 1,
-              "neutra": 5
-            },
-            "datas": {
-              "melhora": 0,
-              "piora": 0,
-              "neutra": 5
-            },
-            "degeneradas": {
-              "melhora": 1,
-              "piora": 4,
-              "neutra": 1
-            }
-          }
-        },
-        "ia_3": {
           "diferencas": {
             "fatos": {
               "faltou": [],
@@ -630,7 +455,7 @@
             "alias_duplicado": []
           }
         },
-        "ia_4": {
+        "ia_3": {
           "diferencas": {
             "fatos": {
               "faltou": [],
@@ -805,6 +630,169 @@
             }
           }
         },
+        "ia_4": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "perfil_item"
+                ],
+                [
+                  "perfil_pedido"
+                ],
+                [
+                  "promocao"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_order"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "order_items",
+                  "cliente"
+                ],
+                [
+                  "order_items",
+                  "funcionario"
+                ],
+                [
+                  "order_items",
+                  "loja"
+                ],
+                [
+                  "order_items",
+                  "perfil_item"
+                ],
+                [
+                  "order_items",
+                  "perfil_pedido"
+                ],
+                [
+                  "order_items",
+                  "promocao"
+                ],
+                [
+                  "orders",
+                  "perfil_pedido"
+                ],
+                [
+                  "orders",
+                  "promocao"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "order_items",
+                  "extra:dim_order:order_items.order_id"
+                ],
+                [
+                  "orders",
+                  "extra:dim_order:orders.order_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "orders.order_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "orders",
+                  "orders.created_at"
+                ],
+                [
+                  "orders",
+                  "orders.updated_at"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "order_items",
+                  "order_items.order_id"
+                ],
+                [
+                  "orders",
+                  "orders.delivery_city"
+                ],
+                [
+                  "orders",
+                  "orders.delivery_state"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "order_items",
+                  "order_items.line_number"
+                ],
+                [
+                  "orders",
+                  "orders.coupon_code"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 8,
+            "modelos_ok": 8,
+            "erros_execucao": {},
+            "testes_total": 33,
+            "testes_ok": 33,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 5
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 11
+            },
+            "ligacoes": {
+              "melhora": 0,
+              "piora": 1,
+              "neutra": 5
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 5
+            },
+            "degeneradas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            }
+          }
+        },
         "ia_5": {
           "diferencas": {
             "fatos": {
@@ -871,23 +859,7 @@
               "sobrou": [
                 [
                   "order_items",
-                  "extra:dim_customer:order_items.customer_id"
-                ],
-                [
-                  "order_items",
-                  "extra:dim_employee:order_items.employee_id"
-                ],
-                [
-                  "order_items",
                   "extra:dim_order:order_items.order_id"
-                ],
-                [
-                  "order_items",
-                  "extra:dim_store:order_items.store_id"
-                ],
-                [
-                  "orders",
-                  "extra:dim_order:orders.order_id"
                 ]
               ]
             },
@@ -900,8 +872,12 @@
               ],
               "sobrou": [
                 [
-                  "order_items",
-                  "order_items.order_date"
+                  "orders",
+                  "orders.created_at"
+                ],
+                [
+                  "orders",
+                  "orders.updated_at"
                 ]
               ]
             },
@@ -910,18 +886,6 @@
                 [
                   "order_items",
                   "order_items.order_id"
-                ],
-                [
-                  "orders",
-                  "orders.delivery_city"
-                ],
-                [
-                  "orders",
-                  "orders.delivery_state"
-                ],
-                [
-                  "orders",
-                  "orders.order_number"
                 ]
               ],
               "sobrou": [
@@ -940,159 +904,34 @@
                 [
                   "order_items",
                   "order_items.returned_flag"
+                ],
+                [
+                  "orders",
+                  "orders.coupon_code"
+                ],
+                [
+                  "orders",
+                  "orders.currency"
+                ],
+                [
+                  "orders",
+                  "orders.order_status"
+                ],
+                [
+                  "orders",
+                  "orders.payment_method"
                 ]
               ]
             }
           },
-          "problemas_plano": [
-            {
-              "tipo": "coluna_inexistente",
-              "modelo": "fct_order_items",
-              "detalhe": "order_items.order_date não existe"
-            },
-            {
-              "tipo": "coluna_inexistente",
-              "modelo": "fct_order_items",
-              "detalhe": "order_items.customer_id não existe"
-            },
-            {
-              "tipo": "coluna_inexistente",
-              "modelo": "fct_order_items",
-              "detalhe": "order_items.store_id não existe"
-            },
-            {
-              "tipo": "coluna_inexistente",
-              "modelo": "fct_order_items",
-              "detalhe": "order_items.employee_id não existe"
-            },
-            {
-              "tipo": "data_sem_ligacao",
-              "modelo": "fct_order_items",
-              "detalhe": "order_date não liga na dimensão de data"
-            }
-          ],
+          "problemas_plano": [],
           "execucao_sql": {
             "modelos_total": 8,
-            "modelos_ok": 7,
-            "erros_execucao": {
-              "fct_order_items": "Binder Error: Values list \"source\" does not have a column named \"customer_id\""
-            },
-            "testes_total": 37,
-            "testes_ok": 23,
-            "testes_falhos": [
-              {
-                "modelo": "fct_order_items",
-                "coluna": "fact_row_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "fact_row_key",
-                "teste": "unique",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "order_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "order_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "product_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "product_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "customer_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "customer_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "store_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "store_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "employee_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "employee_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "ship_date_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_order_items",
-                "coluna": "delivery_date_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              }
-            ],
+            "modelos_ok": 8,
+            "erros_execucao": {},
+            "testes_total": 31,
+            "testes_ok": 31,
+            "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
           },
@@ -1114,18 +953,18 @@
             },
             "ligacoes": {
               "melhora": 0,
-              "piora": 4,
+              "piora": 0,
               "neutra": 5
             },
             "datas": {
-              "melhora": 2,
-              "piora": 1,
-              "neutra": 3
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 5
             },
             "degeneradas": {
-              "melhora": 1,
-              "piora": 4,
-              "neutra": 1
+              "melhora": 2,
+              "piora": 6,
+              "neutra": 3
             }
           }
         }
@@ -1233,7 +1072,7 @@
               ],
               "sobrou": [
                 [
-                  "extra:dim_program_cours"
+                  "extra:dim_program_course"
                 ]
               ]
             },
@@ -1258,33 +1097,19 @@
               "faltou": [
                 [
                   "enrollments",
-                  "enrollments.campus"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.class_section"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.delivery_mode"
-                ],
-                [
-                  "enrollments",
                   "enrollments.enrollment_id"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.enrollment_status"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.failed_for_absence"
                 ]
               ],
               "sobrou": []
             }
           },
-          "problemas_plano": [],
+          "problemas_plano": [
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_enrollment",
+              "detalhe": "dim_date ligada 2 vezes (mesmo alias no SQL)"
+            }
+          ],
           "execucao_sql": {
             "modelos_total": 6,
             "modelos_ok": 6,
@@ -1294,6 +1119,38 @@
             "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 1
+            },
+            "dimensoes": {
+              "melhora": 1,
+              "piora": 1,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "ligacoes": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "degeneradas": {
+              "melhora": 5,
+              "piora": 0,
+              "neutra": 0
+            }
           }
         },
         "ia_2": {
@@ -1337,7 +1194,13 @@
               "sobrou": []
             }
           },
-          "problemas_plano": [],
+          "problemas_plano": [
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_enrollment",
+              "detalhe": "dim_date ligada 2 vezes (mesmo alias no SQL)"
+            }
+          ],
           "execucao_sql": {
             "modelos_total": 5,
             "modelos_ok": 5,
@@ -1395,7 +1258,7 @@
               ],
               "sobrou": [
                 [
-                  "extra:dim_program_courses"
+                  "extra:dim_program_course"
                 ]
               ]
             },
@@ -1426,13 +1289,19 @@
               "sobrou": []
             }
           },
-          "problemas_plano": [],
+          "problemas_plano": [
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_enrollment",
+              "detalhe": "dim_date ligada 2 vezes (mesmo alias no SQL)"
+            }
+          ],
           "execucao_sql": {
             "modelos_total": 6,
             "modelos_ok": 6,
             "erros_execucao": {},
-            "testes_total": 20,
-            "testes_ok": 20,
+            "testes_total": 18,
+            "testes_ok": 18,
             "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
@@ -1479,15 +1348,12 @@
             "dimensoes": {
               "faltou": [
                 [
-                  "disciplina"
-                ],
-                [
                   "periodo_letivo"
                 ]
               ],
               "sobrou": [
                 [
-                  "extra:dim_course_component"
+                  "extra:dim_program_course"
                 ]
               ]
             },
@@ -1499,19 +1365,10 @@
               "faltou": [
                 [
                   "enrollments",
-                  "disciplina"
-                ],
-                [
-                  "enrollments",
                   "periodo_letivo"
                 ]
               ],
-              "sobrou": [
-                [
-                  "enrollments",
-                  "extra:dim_course_component:enrollments.course_component_id"
-                ]
-              ]
+              "sobrou": []
             },
             "datas": {
               "faltou": [],
@@ -1524,24 +1381,10 @@
                   "enrollments.enrollment_id"
                 ]
               ],
-              "sobrou": [
-                [
-                  "enrollments",
-                  "enrollments.term"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.year"
-                ]
-              ]
+              "sobrou": []
             }
           },
           "problemas_plano": [
-            {
-              "tipo": "tabela_inexistente",
-              "modelo": "dim_course_component",
-              "detalhe": "tabela course_components, program_courses não existe"
-            },
             {
               "tipo": "juncao_duplicada",
               "modelo": "fct_enrollment",
@@ -1549,112 +1392,12 @@
             }
           ],
           "execucao_sql": {
-            "modelos_total": 5,
-            "modelos_ok": 3,
-            "erros_execucao": {
-              "dim_course_component": "Catalog Error: Table with name stg_course_components, program_courses does not exist!",
-              "fct_enrollment": "Catalog Error: Table with name dim_course_component does not exist!"
-            },
-            "testes_total": 18,
-            "testes_ok": 6,
-            "testes_falhos": [
-              {
-                "modelo": "dim_course_component",
-                "coluna": "course_component_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "dim_course_component",
-                "coluna": "course_component_key",
-                "teste": "unique",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "fact_row_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "fact_row_key",
-                "teste": "unique",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "student_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "student_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "course_component_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "course_component_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "instructor_key",
-                "teste": "not_null",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "instructor_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "enrollment_date_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              },
-              {
-                "modelo": "fct_enrollment",
-                "coluna": "completion_date_key",
-                "teste": "relationships",
-                "ok": false,
-                "falhas": null,
-                "erro": "modelo não foi construído"
-              }
-            ],
+            "modelos_total": 6,
+            "modelos_ok": 6,
+            "erros_execucao": {},
+            "testes_total": 20,
+            "testes_ok": 20,
+            "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
           },
@@ -1666,8 +1409,8 @@
             },
             "dimensoes": {
               "melhora": 1,
-              "piora": 2,
-              "neutra": 2
+              "piora": 1,
+              "neutra": 3
             },
             "medidas": {
               "melhora": 0,
@@ -1676,8 +1419,8 @@
             },
             "ligacoes": {
               "melhora": 0,
-              "piora": 2,
-              "neutra": 2
+              "piora": 0,
+              "neutra": 3
             },
             "datas": {
               "melhora": 0,
@@ -1686,7 +1429,7 @@
             },
             "degeneradas": {
               "melhora": 5,
-              "piora": 2,
+              "piora": 0,
               "neutra": 0
             }
           }
@@ -1705,7 +1448,7 @@
               ],
               "sobrou": [
                 [
-                  "extra:dim_program_cours"
+                  "extra:dim_program_course"
                 ]
               ]
             },
@@ -1730,27 +1473,7 @@
               "faltou": [
                 [
                   "enrollments",
-                  "enrollments.campus"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.class_section"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.delivery_mode"
-                ],
-                [
-                  "enrollments",
                   "enrollments.enrollment_id"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.enrollment_status"
-                ],
-                [
-                  "enrollments",
-                  "enrollments.failed_for_absence"
                 ]
               ],
               "sobrou": []
@@ -1761,11 +1484,43 @@
             "modelos_total": 6,
             "modelos_ok": 6,
             "erros_execucao": {},
-            "testes_total": 20,
-            "testes_ok": 20,
+            "testes_total": 18,
+            "testes_ok": 18,
             "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 1
+            },
+            "dimensoes": {
+              "melhora": 1,
+              "piora": 1,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "ligacoes": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 2
+            },
+            "degeneradas": {
+              "melhora": 5,
+              "piora": 0,
+              "neutra": 0
+            }
           }
         }
       }
@@ -2033,14 +1788,7 @@
                   "medicamento"
                 ]
               ],
-              "sobrou": [
-                [
-                  "extra:dim_encounter"
-                ],
-                [
-                  "extra:dim_payer"
-                ]
-              ]
+              "sobrou": []
             },
             "medidas": {
               "faltou": [],
@@ -2062,48 +1810,15 @@
             "ligacoes": {
               "faltou": [
                 [
-                  "encounters",
-                  "diagnostico"
-                ],
-                [
-                  "encounters",
-                  "procedimento"
-                ],
-                [
                   "lab_results",
                   "procedimento"
-                ],
-                [
-                  "lab_results",
-                  "profissional"
                 ],
                 [
                   "medication_orders",
                   "medicamento"
-                ],
-                [
-                  "medication_orders",
-                  "profissional"
                 ]
               ],
-              "sobrou": [
-                [
-                  "claims",
-                  "extra:dim_encounter:claims.encounter_id"
-                ],
-                [
-                  "claims",
-                  "extra:dim_payer:claims.payer_name"
-                ],
-                [
-                  "lab_results",
-                  "extra:dim_encounter:lab_results.encounter_id"
-                ],
-                [
-                  "medication_orders",
-                  "extra:dim_encounter:medication_orders.encounter_id"
-                ]
-              ]
+              "sobrou": []
             },
             "datas": {
               "faltou": [],
@@ -2117,7 +1832,7 @@
                 ],
                 [
                   "claims",
-                  "claims.encounter_id"
+                  "claims.denial_reason"
                 ],
                 [
                   "claims",
@@ -2129,27 +1844,7 @@
                 ],
                 [
                   "encounters",
-                  "encounters.check_in_time"
-                ],
-                [
-                  "encounters",
-                  "encounters.check_out_time"
-                ],
-                [
-                  "encounters",
                   "encounters.encounter_id"
-                ],
-                [
-                  "encounters",
-                  "encounters.no_show_flag"
-                ],
-                [
-                  "encounters",
-                  "encounters.telehealth_flag"
-                ],
-                [
-                  "lab_results",
-                  "lab_results.encounter_id"
                 ],
                 [
                   "lab_results",
@@ -2161,22 +1856,10 @@
                 ],
                 [
                   "medication_orders",
-                  "medication_orders.encounter_id"
-                ],
-                [
-                  "medication_orders",
                   "medication_orders.med_order_id"
                 ]
               ],
               "sobrou": [
-                [
-                  "encounters",
-                  "encounters.primary_diagnosis_code"
-                ],
-                [
-                  "encounters",
-                  "encounters.primary_procedure_code"
-                ],
                 [
                   "lab_results",
                   "lab_results.procedure_code"
@@ -2198,11 +1881,11 @@
           },
           "problemas_plano": [],
           "execucao_sql": {
-            "modelos_total": 12,
-            "modelos_ok": 12,
+            "modelos_total": 10,
+            "modelos_ok": 10,
             "erros_execucao": {},
-            "testes_total": 59,
-            "testes_ok": 59,
+            "testes_total": 55,
+            "testes_ok": 55,
             "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
@@ -2214,9 +1897,9 @@
               "neutra": 4
             },
             "dimensoes": {
-              "melhora": 0,
-              "piora": 1,
-              "neutra": 6
+              "melhora": 1,
+              "piora": 0,
+              "neutra": 5
             },
             "medidas": {
               "melhora": 0,
@@ -2224,9 +1907,9 @@
               "neutra": 18
             },
             "ligacoes": {
-              "melhora": 0,
-              "piora": 1,
-              "neutra": 12
+              "melhora": 7,
+              "piora": 0,
+              "neutra": 9
             },
             "datas": {
               "melhora": 0,
@@ -2234,9 +1917,9 @@
               "neutra": 9
             },
             "degeneradas": {
-              "melhora": 17,
+              "melhora": 25,
               "piora": 2,
-              "neutra": 6
+              "neutra": 4
             }
           }
         },
@@ -2329,6 +2012,14 @@
                 ],
                 [
                   "claims",
+                  "claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "claims.denial_reason"
+                ],
+                [
+                  "claims",
                   "claims.encounter_id"
                 ],
                 [
@@ -2341,6 +2032,14 @@
                 ],
                 [
                   "encounters",
+                  "encounters.admit_source"
+                ],
+                [
+                  "encounters",
+                  "encounters.appointment_status"
+                ],
+                [
+                  "encounters",
                   "encounters.check_in_time"
                 ],
                 [
@@ -2349,7 +2048,15 @@
                 ],
                 [
                   "encounters",
+                  "encounters.discharge_disposition"
+                ],
+                [
+                  "encounters",
                   "encounters.encounter_id"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_type"
                 ],
                 [
                   "encounters",
@@ -2360,6 +2067,14 @@
                   "encounters.telehealth_flag"
                 ],
                 [
+                  "encounters",
+                  "encounters.visit_reason"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.abnormal_flag"
+                ],
+                [
                   "lab_results",
                   "lab_results.encounter_id"
                 ],
@@ -2368,8 +2083,28 @@
                   "lab_results.lab_result_id"
                 ],
                 [
+                  "lab_results",
+                  "lab_results.lab_test_name"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.performing_lab"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_status"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_unit"
+                ],
+                [
                   "medication_orders",
                   "medication_orders.dose"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose_unit"
                 ],
                 [
                   "medication_orders",
@@ -2377,7 +2112,23 @@
                 ],
                 [
                   "medication_orders",
+                  "medication_orders.frequency"
+                ],
+                [
+                  "medication_orders",
                   "medication_orders.med_order_id"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.order_status"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.pharmacy_name"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.route"
                 ]
               ],
               "sobrou": [
@@ -2396,14 +2147,6 @@
                 [
                   "medication_orders",
                   "medication_orders.medication_code"
-                ],
-                [
-                  "medication_orders",
-                  "medication_orders.medication_name"
-                ],
-                [
-                  "medication_orders",
-                  "medication_orders.therapeutic_class"
                 ]
               ]
             }
@@ -2446,8 +2189,8 @@
               "neutra": 9
             },
             "degeneradas": {
-              "melhora": 17,
-              "piora": 2,
+              "melhora": 0,
+              "piora": 0,
               "neutra": 6
             }
           }
@@ -2464,11 +2207,7 @@
                   "medicamento"
                 ]
               ],
-              "sobrou": [
-                [
-                  "extra:dim_encounter"
-                ]
-              ]
+              "sobrou": []
             },
             "medidas": {
               "faltou": [],
@@ -2490,44 +2229,11 @@
             "ligacoes": {
               "faltou": [
                 [
-                  "encounters",
-                  "diagnostico"
-                ],
-                [
-                  "encounters",
-                  "procedimento"
-                ],
-                [
-                  "lab_results",
-                  "procedimento"
-                ],
-                [
-                  "lab_results",
-                  "profissional"
-                ],
-                [
                   "medication_orders",
                   "medicamento"
-                ],
-                [
-                  "medication_orders",
-                  "profissional"
                 ]
               ],
-              "sobrou": [
-                [
-                  "claims",
-                  "extra:dim_encounter:claims.encounter_id"
-                ],
-                [
-                  "lab_results",
-                  "extra:dim_encounter:lab_results.encounter_id"
-                ],
-                [
-                  "medication_orders",
-                  "extra:dim_encounter:medication_orders.encounter_id"
-                ]
-              ]
+              "sobrou": []
             },
             "datas": {
               "faltou": [],
@@ -2540,71 +2246,11 @@
                   "claims.claim_id"
                 ],
                 [
-                  "claims",
-                  "claims.encounter_id"
-                ],
-                [
-                  "claims",
-                  "claims.payer_name"
-                ],
-                [
-                  "claims",
-                  "claims.plan_type"
-                ],
-                [
-                  "encounters",
-                  "encounters.check_in_time"
-                ],
-                [
-                  "encounters",
-                  "encounters.check_out_time"
-                ],
-                [
-                  "encounters",
-                  "encounters.encounter_id"
-                ],
-                [
-                  "encounters",
-                  "encounters.no_show_flag"
-                ],
-                [
-                  "encounters",
-                  "encounters.telehealth_flag"
-                ],
-                [
-                  "lab_results",
-                  "lab_results.encounter_id"
-                ],
-                [
-                  "lab_results",
-                  "lab_results.lab_result_id"
-                ],
-                [
                   "medication_orders",
                   "medication_orders.dose"
-                ],
-                [
-                  "medication_orders",
-                  "medication_orders.encounter_id"
-                ],
-                [
-                  "medication_orders",
-                  "medication_orders.med_order_id"
                 ]
               ],
               "sobrou": [
-                [
-                  "encounters",
-                  "encounters.primary_diagnosis_code"
-                ],
-                [
-                  "encounters",
-                  "encounters.primary_procedure_code"
-                ],
-                [
-                  "lab_results",
-                  "lab_results.procedure_code"
-                ],
                 [
                   "medication_orders",
                   "medication_orders.medication_code"
@@ -2622,11 +2268,11 @@
           },
           "problemas_plano": [],
           "execucao_sql": {
-            "modelos_total": 11,
-            "modelos_ok": 11,
+            "modelos_total": 10,
+            "modelos_ok": 10,
             "erros_execucao": {},
-            "testes_total": 55,
-            "testes_ok": 55,
+            "testes_total": 57,
+            "testes_ok": 57,
             "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
@@ -2638,9 +2284,9 @@
               "neutra": 4
             },
             "dimensoes": {
-              "melhora": 0,
+              "melhora": 1,
               "piora": 0,
-              "neutra": 6
+              "neutra": 5
             },
             "medidas": {
               "melhora": 0,
@@ -2648,9 +2294,9 @@
               "neutra": 18
             },
             "ligacoes": {
-              "melhora": 0,
+              "melhora": 8,
               "piora": 0,
-              "neutra": 12
+              "neutra": 9
             },
             "datas": {
               "melhora": 0,
@@ -2658,9 +2304,9 @@
               "neutra": 9
             },
             "degeneradas": {
-              "melhora": 17,
+              "melhora": 32,
               "piora": 2,
-              "neutra": 6
+              "neutra": 3
             }
           }
         },
@@ -2676,11 +2322,7 @@
                   "medicamento"
                 ]
               ],
-              "sobrou": [
-                [
-                  "extra:dim_encounter"
-                ]
-              ]
+              "sobrou": []
             },
             "medidas": {
               "faltou": [],
@@ -2702,44 +2344,11 @@
             "ligacoes": {
               "faltou": [
                 [
-                  "encounters",
-                  "diagnostico"
-                ],
-                [
-                  "encounters",
-                  "procedimento"
-                ],
-                [
-                  "lab_results",
-                  "procedimento"
-                ],
-                [
-                  "lab_results",
-                  "profissional"
-                ],
-                [
                   "medication_orders",
                   "medicamento"
-                ],
-                [
-                  "medication_orders",
-                  "profissional"
                 ]
               ],
-              "sobrou": [
-                [
-                  "claims",
-                  "extra:dim_encounter:claims.encounter_id"
-                ],
-                [
-                  "lab_results",
-                  "extra:dim_encounter:lab_results.encounter_id"
-                ],
-                [
-                  "medication_orders",
-                  "extra:dim_encounter:medication_orders.encounter_id"
-                ]
-              ]
+              "sobrou": []
             },
             "datas": {
               "faltou": [],
@@ -2752,54 +2361,14 @@
                   "claims.claim_id"
                 ],
                 [
-                  "claims",
-                  "claims.encounter_id"
-                ],
-                [
-                  "encounters",
-                  "encounters.check_in_time"
-                ],
-                [
-                  "encounters",
-                  "encounters.check_out_time"
-                ],
-                [
-                  "encounters",
-                  "encounters.encounter_id"
-                ],
-                [
-                  "lab_results",
-                  "lab_results.encounter_id"
-                ],
-                [
-                  "lab_results",
-                  "lab_results.lab_result_id"
-                ],
-                [
                   "medication_orders",
                   "medication_orders.dose"
-                ],
-                [
-                  "medication_orders",
-                  "medication_orders.encounter_id"
-                ],
-                [
-                  "medication_orders",
-                  "medication_orders.med_order_id"
                 ]
               ],
               "sobrou": [
                 [
-                  "encounters",
-                  "encounters.primary_diagnosis_code"
-                ],
-                [
-                  "encounters",
-                  "encounters.primary_procedure_code"
-                ],
-                [
                   "lab_results",
-                  "lab_results.procedure_code"
+                  "lab_results.ordering_provider_id"
                 ],
                 [
                   "medication_orders",
@@ -2811,6 +2380,10 @@
                 ],
                 [
                   "medication_orders",
+                  "medication_orders.ordering_provider_id"
+                ],
+                [
+                  "medication_orders",
                   "medication_orders.therapeutic_class"
                 ]
               ]
@@ -2818,11 +2391,11 @@
           },
           "problemas_plano": [],
           "execucao_sql": {
-            "modelos_total": 11,
-            "modelos_ok": 11,
+            "modelos_total": 10,
+            "modelos_ok": 10,
             "erros_execucao": {},
-            "testes_total": 55,
-            "testes_ok": 55,
+            "testes_total": 57,
+            "testes_ok": 57,
             "testes_falhos": [],
             "fanout": [],
             "alias_duplicado": []
@@ -2834,9 +2407,9 @@
               "neutra": 4
             },
             "dimensoes": {
-              "melhora": 0,
+              "melhora": 1,
               "piora": 0,
-              "neutra": 6
+              "neutra": 5
             },
             "medidas": {
               "melhora": 0,
@@ -2844,9 +2417,9 @@
               "neutra": 18
             },
             "ligacoes": {
-              "melhora": 0,
+              "melhora": 8,
               "piora": 0,
-              "neutra": 12
+              "neutra": 9
             },
             "datas": {
               "melhora": 0,
@@ -2854,9 +2427,9 @@
               "neutra": 9
             },
             "degeneradas": {
-              "melhora": 21,
-              "piora": 2,
-              "neutra": 6
+              "melhora": 32,
+              "piora": 4,
+              "neutra": 3
             }
           }
         },
@@ -2875,9 +2448,6 @@
               "sobrou": [
                 [
                   "extra:dim_encounter"
-                ],
-                [
-                  "extra:dim_payer"
                 ]
               ]
             },
@@ -2931,10 +2501,6 @@
                   "extra:dim_encounter:claims.encounter_id"
                 ],
                 [
-                  "claims",
-                  "extra:dim_payer:claims.payer_name"
-                ],
-                [
                   "lab_results",
                   "extra:dim_encounter:lab_results.encounter_id"
                 ],
@@ -2956,6 +2522,14 @@
                 ],
                 [
                   "claims",
+                  "claims.claim_status"
+                ],
+                [
+                  "claims",
+                  "claims.denial_reason"
+                ],
+                [
+                  "claims",
                   "claims.encounter_id"
                 ],
                 [
@@ -2968,6 +2542,14 @@
                 ],
                 [
                   "encounters",
+                  "encounters.admit_source"
+                ],
+                [
+                  "encounters",
+                  "encounters.appointment_status"
+                ],
+                [
+                  "encounters",
                   "encounters.check_in_time"
                 ],
                 [
@@ -2976,7 +2558,31 @@
                 ],
                 [
                   "encounters",
+                  "encounters.discharge_disposition"
+                ],
+                [
+                  "encounters",
                   "encounters.encounter_id"
+                ],
+                [
+                  "encounters",
+                  "encounters.encounter_type"
+                ],
+                [
+                  "encounters",
+                  "encounters.no_show_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.telehealth_flag"
+                ],
+                [
+                  "encounters",
+                  "encounters.visit_reason"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.abnormal_flag"
                 ],
                 [
                   "lab_results",
@@ -2987,8 +2593,28 @@
                   "lab_results.lab_result_id"
                 ],
                 [
+                  "lab_results",
+                  "lab_results.lab_test_name"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.performing_lab"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_status"
+                ],
+                [
+                  "lab_results",
+                  "lab_results.result_unit"
+                ],
+                [
                   "medication_orders",
                   "medication_orders.dose"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.dose_unit"
                 ],
                 [
                   "medication_orders",
@@ -2996,7 +2622,23 @@
                 ],
                 [
                   "medication_orders",
+                  "medication_orders.frequency"
+                ],
+                [
+                  "medication_orders",
                   "medication_orders.med_order_id"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.order_status"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.pharmacy_name"
+                ],
+                [
+                  "medication_orders",
+                  "medication_orders.route"
                 ]
               ],
               "sobrou": [
@@ -3015,53 +2657,601 @@
                 [
                   "medication_orders",
                   "medication_orders.medication_code"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 11,
+            "modelos_ok": 11,
+            "erros_execucao": {},
+            "testes_total": 55,
+            "testes_ok": 55,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 6
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 18
+            },
+            "ligacoes": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 12
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 9
+            },
+            "degeneradas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 6
+            }
+          }
+        }
+      }
+    },
+    "adventureworks": {
+      "tabelas": 13,
+      "relacionamentos_perfil": {
+        "vp": 5,
+        "fp": 0,
+        "fn": 11,
+        "precisao": 1.0,
+        "revocacao": 0.3125,
+        "f1": 0.47619047619047616
+      },
+      "execucoes": {
+        "deterministico": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [
+                [
+                  "currency_rate"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header"
                 ],
                 [
-                  "medication_orders",
-                  "medication_orders.medication_name"
+                  "sales_person"
                 ],
                 [
-                  "medication_orders",
-                  "medication_orders.therapeutic_class"
+                  "sales_territory"
+                ]
+              ]
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "territorio"
+                ],
+                [
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_currency_rate"
+                ],
+                [
+                  "extra:dim_person"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.average_rate"
+                ],
+                [
+                  "currency_rate",
+                  "currency_rate.end_of_day_rate"
+                ],
+                [
+                  "sales_order_detail",
+                  "product.standard_cost"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.tax_amt"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.online_order_flag"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.status"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sub_total"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.tax_amt"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.total_due"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.bonus"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.commission_pct"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.sales_quota"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.sales_ytd"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.cost_ytd"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.sales_ytd"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "cliente"
+                ],
+                [
+                  "sales_order_detail",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "revendedor"
+                ],
+                [
+                  "sales_order_detail",
+                  "territorio"
+                ],
+                [
+                  "sales_order_detail",
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "extra:dim_customer:sales_order_header.customer_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.currency_rate_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.ship_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.ship_date"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.modified_date"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.modified_date"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.sales_order_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.sales_order_number"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.account_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.credit_card_approval_code"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sales_order_number"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.country_region_code"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 14,
+            "modelos_ok": 14,
+            "erros_execucao": {},
+            "testes_total": 41,
+            "testes_ok": 41,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          }
+        },
+        "ia_1": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "sales_order_header"
+                ]
+              ]
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "categoria"
+                ],
+                [
+                  "subcategoria"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_person"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "product.standard_cost"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.tax_amt"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sub_total"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.tax_amt"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.total_due"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "cliente"
+                ],
+                [
+                  "sales_order_detail",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "revendedor"
+                ],
+                [
+                  "sales_order_detail",
+                  "territorio"
+                ],
+                [
+                  "sales_order_detail",
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "currency_rate",
+                  "extra:dim_currency:currency_rate.from_currency_code"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_customer:sales_order_header.customer_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_sales_person:sales_order_header.sales_person_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_territory:sales_order_header.territory_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.ship_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "currency_rate",
+                  "currency_rate.modified_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.ship_date"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.sales_order_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.sales_order_number"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.account_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.average_rate"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.bill_to_address_id"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.credit_card_approval_code"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.credit_card_id"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.currency_rate_id"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.end_of_day_rate"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.online_order_flag"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sales_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.ship_to_address_id"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.status"
                 ]
               ]
             }
           },
           "problemas_plano": [
             {
-              "tipo": "dimensao_sem_origem",
-              "modelo": "dim_payer",
-              "detalhe": "dimensão sem tabela de origem"
+              "tipo": "coluna_inexistente",
+              "modelo": "dim_product",
+              "detalhe": "product.product_subcategory_name não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "dim_product",
+              "detalhe": "product.product_category_name não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_header",
+              "detalhe": "sales_order_header.average_rate não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_header",
+              "detalhe": "sales_order_header.end_of_day_rate não existe"
+            },
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_sales_order_header",
+              "detalhe": "dim_date ligada 3 vezes (mesmo alias no SQL)"
+            },
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_currency_rate",
+              "detalhe": "dim_currency ligada 2 vezes (mesmo alias no SQL)"
             }
           ],
           "execucao_sql": {
             "modelos_total": 12,
-            "modelos_ok": 10,
+            "modelos_ok": 9,
             "erros_execucao": {
-              "dim_payer": "SQL vazio",
-              "fct_claim": "Catalog Error: Table with name dim_payer does not exist!"
+              "dim_product": "Binder Error: Referenced column \"product_subcategory_name\" not found in FROM clause!",
+              "fct_sales_order_detail": "Catalog Error: Table with name dim_product does not exist!",
+              "fct_sales_order_header": "Binder Error: Values list \"source\" does not have a column named \"average_rate\""
             },
-            "testes_total": 59,
-            "testes_ok": 42,
+            "testes_total": 43,
+            "testes_ok": 22,
             "testes_falhos": [
               {
-                "modelo": "dim_payer",
-                "coluna": "payer_key",
+                "modelo": "dim_product",
+                "coluna": "product_key",
                 "teste": "not_null",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "dim_payer",
-                "coluna": "payer_key",
+                "modelo": "dim_product",
+                "coluna": "product_key",
                 "teste": "unique",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
+                "modelo": "fct_sales_order_detail",
                 "coluna": "fact_row_key",
                 "teste": "not_null",
                 "ok": false,
@@ -3069,7 +3259,7 @@
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
+                "modelo": "fct_sales_order_detail",
                 "coluna": "fact_row_key",
                 "teste": "unique",
                 "ok": false,
@@ -3077,108 +3267,2187 @@
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "encounter_key",
+                "modelo": "fct_sales_order_detail",
+                "coluna": "product_key",
                 "teste": "not_null",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "encounter_key",
+                "modelo": "fct_sales_order_detail",
+                "coluna": "product_key",
                 "teste": "relationships",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "patient_key",
+                "modelo": "fct_sales_order_detail",
+                "coluna": "special_offer_key",
                 "teste": "not_null",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "patient_key",
+                "modelo": "fct_sales_order_detail",
+                "coluna": "special_offer_key",
                 "teste": "relationships",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "provider_key",
+                "modelo": "fct_sales_order_detail",
+                "coluna": "modified_date_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "fact_row_key",
                 "teste": "not_null",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "provider_key",
-                "teste": "relationships",
+                "modelo": "fct_sales_order_header",
+                "coluna": "fact_row_key",
+                "teste": "unique",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "department_key",
+                "modelo": "fct_sales_order_header",
+                "coluna": "customer_key",
                 "teste": "not_null",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "department_key",
+                "modelo": "fct_sales_order_header",
+                "coluna": "customer_key",
                 "teste": "relationships",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "payer_key",
+                "modelo": "fct_sales_order_header",
+                "coluna": "sales_person_key",
                 "teste": "not_null",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "payer_key",
+                "modelo": "fct_sales_order_header",
+                "coluna": "sales_person_key",
                 "teste": "relationships",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "claim_date_key",
+                "modelo": "fct_sales_order_header",
+                "coluna": "territory_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "territory_key",
                 "teste": "relationships",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "service_date_key",
+                "modelo": "fct_sales_order_header",
+                "coluna": "order_date_key",
                 "teste": "relationships",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
               },
               {
-                "modelo": "fct_claim",
-                "coluna": "paid_date_key",
+                "modelo": "fct_sales_order_header",
+                "coluna": "due_date_key",
                 "teste": "relationships",
                 "ok": false,
                 "falhas": null,
                 "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "ship_date_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "modified_date_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              }
+            ],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 3,
+              "piora": 2,
+              "neutra": 6
+            },
+            "medidas": {
+              "melhora": 10,
+              "piora": 0,
+              "neutra": 8
+            },
+            "ligacoes": {
+              "melhora": 1,
+              "piora": 3,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 3,
+              "piora": 1,
+              "neutra": 5
+            },
+            "degeneradas": {
+              "melhora": 1,
+              "piora": 8,
+              "neutra": 6
+            }
+          }
+        },
+        "ia_2": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [
+                [
+                  "currency_rate"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header"
+                ]
+              ]
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_currency_rate"
+                ],
+                [
+                  "extra:dim_person"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.average_rate"
+                ],
+                [
+                  "currency_rate",
+                  "currency_rate.end_of_day_rate"
+                ],
+                [
+                  "sales_order_detail",
+                  "product.standard_cost"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.tax_amt"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sub_total"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.tax_amt"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.total_due"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "cliente"
+                ],
+                [
+                  "sales_order_detail",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "revendedor"
+                ],
+                [
+                  "sales_order_detail",
+                  "territorio"
+                ],
+                [
+                  "sales_order_detail",
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "extra:dim_currency_rate:sales_order_header.currency_rate_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_customer:sales_order_header.customer_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_sales_person:sales_order_header.sales_person_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_sales_territory:sales_order_header.territory_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.currency_rate_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.ship_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.ship_date"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.sales_order_number"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.account_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.credit_card_approval_code"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.online_order_flag"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sales_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.status"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_sales_order_header",
+              "detalhe": "dim_date ligada 3 vezes (mesmo alias no SQL)"
+            }
+          ],
+          "execucao_sql": {
+            "modelos_total": 14,
+            "modelos_ok": 14,
+            "erros_execucao": {},
+            "testes_total": 45,
+            "testes_ok": 43,
+            "testes_falhos": [
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "sales_person_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": 27659
+              },
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "currency_rate_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": 17489
+              }
+            ],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 9
+            },
+            "medidas": {
+              "melhora": 8,
+              "piora": 0,
+              "neutra": 8
+            },
+            "ligacoes": {
+              "melhora": 0,
+              "piora": 3,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 5
+            },
+            "degeneradas": {
+              "melhora": 2,
+              "piora": 2,
+              "neutra": 6
+            }
+          }
+        },
+        "ia_3": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [
+                [
+                  "currency_rate"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header"
+                ]
+              ]
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_currency_rate"
+                ],
+                [
+                  "extra:dim_person"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.average_rate"
+                ],
+                [
+                  "currency_rate",
+                  "currency_rate.end_of_day_rate"
+                ],
+                [
+                  "sales_order_detail",
+                  "product.standard_cost"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.tax_amt"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sub_total"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.tax_amt"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.total_due"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "cliente"
+                ],
+                [
+                  "sales_order_detail",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "revendedor"
+                ],
+                [
+                  "sales_order_detail",
+                  "territorio"
+                ],
+                [
+                  "sales_order_detail",
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "extra:dim_currency_rate:sales_order_header.currency_rate_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_customer:sales_order_header.customer_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_sales_person:sales_order_header.sales_person_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_sales_territory:sales_order_header.territory_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.currency_rate_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.ship_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.ship_date"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.sales_order_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.sales_order_number"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.account_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.credit_card_approval_code"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.online_order_flag"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sales_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.status"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 14,
+            "modelos_ok": 14,
+            "erros_execucao": {},
+            "testes_total": 45,
+            "testes_ok": 43,
+            "testes_falhos": [
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "sales_person_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": 27659
+              },
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "currency_rate_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": 17489
+              }
+            ],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 9
+            },
+            "medidas": {
+              "melhora": 8,
+              "piora": 0,
+              "neutra": 8
+            },
+            "ligacoes": {
+              "melhora": 0,
+              "piora": 3,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 5
+            },
+            "degeneradas": {
+              "melhora": 1,
+              "piora": 2,
+              "neutra": 6
+            }
+          }
+        },
+        "ia_4": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [
+                [
+                  "currency_rate"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header"
+                ],
+                [
+                  "sales_person"
+                ],
+                [
+                  "sales_territory"
+                ]
+              ]
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "territorio"
+                ],
+                [
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_currency_rate"
+                ],
+                [
+                  "extra:dim_person"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.average_rate"
+                ],
+                [
+                  "currency_rate",
+                  "currency_rate.end_of_day_rate"
+                ],
+                [
+                  "sales_order_detail",
+                  "product.standard_cost"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.tax_amt"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.online_order_flag"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.status"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sub_total"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.tax_amt"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.total_due"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.bonus"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.commission_pct"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.sales_quota"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.sales_ytd"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.cost_ytd"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.sales_ytd"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "cliente"
+                ],
+                [
+                  "sales_order_detail",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "revendedor"
+                ],
+                [
+                  "sales_order_detail",
+                  "territorio"
+                ],
+                [
+                  "sales_order_detail",
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "extra:dim_customer:sales_order_header.customer_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.currency_rate_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.ship_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.ship_date"
+                ],
+                [
+                  "sales_person",
+                  "sales_person.modified_date"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.modified_date"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.sales_order_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.sales_order_number"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.account_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.credit_card_approval_code"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sales_order_number"
+                ],
+                [
+                  "sales_territory",
+                  "sales_territory.country_region_code"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 14,
+            "modelos_ok": 14,
+            "erros_execucao": {},
+            "testes_total": 41,
+            "testes_ok": 41,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          }
+        },
+        "ia_5": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [
+                [
+                  "currency_rate"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header"
+                ]
+              ]
+            },
+            "dimensoes": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "extra:dim_currency_rate"
+                ],
+                [
+                  "extra:dim_person"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.average_rate"
+                ],
+                [
+                  "currency_rate",
+                  "currency_rate.end_of_day_rate"
+                ],
+                [
+                  "sales_order_detail",
+                  "product.standard_cost"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.tax_amt"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.freight"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sub_total"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.tax_amt"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.total_due"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "cliente"
+                ],
+                [
+                  "sales_order_detail",
+                  "moeda"
+                ],
+                [
+                  "sales_order_detail",
+                  "revendedor"
+                ],
+                [
+                  "sales_order_detail",
+                  "territorio"
+                ],
+                [
+                  "sales_order_detail",
+                  "vendedor"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_detail",
+                  "extra:dim_currency_rate:sales_order_detail.currency_rate_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "extra:dim_customer:sales_order_detail.customer_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "extra:dim_sales_person:sales_order_detail.sales_person_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "extra:dim_territory:sales_order_detail.territory_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_currency_rate:sales_order_header.currency_rate_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_customer:sales_order_header.customer_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_sales_person:sales_order_header.sales_person_id"
+                ],
+                [
+                  "sales_order_header",
+                  "extra:dim_territory:sales_order_header.territory_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "currency_rate",
+                  "currency_rate.currency_rate_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.ship_date"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.due_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.modified_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.order_date"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.ship_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.due_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.modified_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.order_date"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.ship_date"
+                ]
+              ]
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "sales_order_detail",
+                  "sales_order_detail.sales_order_id"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_detail",
+                  "sales_order_header.sales_order_number"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "sales_order_header",
+                  "sales_order_header.account_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.credit_card_approval_code"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.online_order_flag"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.purchase_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.revision_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.sales_order_number"
+                ],
+                [
+                  "sales_order_header",
+                  "sales_order_header.status"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.order_date não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.due_date não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.ship_date não existe"
+            },
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "dim_date ligada 3 vezes (mesmo alias no SQL)"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.customer_id não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.territory_id não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.sales_person_id não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.currency_rate_id não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.order_date não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.due_date não existe"
+            },
+            {
+              "tipo": "coluna_inexistente",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "sales_order_detail.ship_date não existe"
+            },
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_sales_order_header",
+              "detalhe": "dim_date ligada 3 vezes (mesmo alias no SQL)"
+            },
+            {
+              "tipo": "data_sem_ligacao",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "order_date não liga na dimensão de data"
+            },
+            {
+              "tipo": "data_sem_ligacao",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "due_date não liga na dimensão de data"
+            },
+            {
+              "tipo": "data_sem_ligacao",
+              "modelo": "fct_sales_order_lineitem",
+              "detalhe": "ship_date não liga na dimensão de data"
+            }
+          ],
+          "execucao_sql": {
+            "modelos_total": 14,
+            "modelos_ok": 13,
+            "erros_execucao": {
+              "fct_sales_order_lineitem": "Binder Error: Values list \"source\" does not have a column named \"customer_id\""
+            },
+            "testes_total": 53,
+            "testes_ok": 36,
+            "testes_falhos": [
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "fact_row_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "fact_row_key",
+                "teste": "unique",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "product_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "product_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "special_offer_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "special_offer_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "customer_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "customer_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "territory_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "territory_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "sales_person_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "sales_person_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "currency_rate_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "currency_rate_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_lineitem",
+                "coluna": "modified_date_key",
+                "teste": "relationships",
+                "ok": false,
+                "falhas": null,
+                "erro": "modelo não foi construído"
+              },
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "sales_person_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": 27659
+              },
+              {
+                "modelo": "fct_sales_order_header",
+                "coluna": "currency_rate_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": 17489
+              }
+            ],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 2
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 0,
+              "neutra": 9
+            },
+            "medidas": {
+              "melhora": 8,
+              "piora": 0,
+              "neutra": 8
+            },
+            "ligacoes": {
+              "melhora": 0,
+              "piora": 7,
+              "neutra": 3
+            },
+            "datas": {
+              "melhora": 2,
+              "piora": 3,
+              "neutra": 5
+            },
+            "degeneradas": {
+              "melhora": 1,
+              "piora": 2,
+              "neutra": 6
+            }
+          }
+        }
+      }
+    },
+    "olist": {
+      "tabelas": 9,
+      "relacionamentos_perfil": {
+        "vp": 0,
+        "fp": 0,
+        "fn": 7,
+        "precisao": 0.0,
+        "revocacao": 0.0,
+        "f1": 0.0
+      },
+      "execucoes": {
+        "deterministico": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "forma_pagamento"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_olist_geolocation_dataset"
+                ],
+                [
+                  "extra:dim_product_category_name_translation"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_sequential"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_items_dataset",
+                  "produto"
+                ],
+                [
+                  "olist_order_items_dataset",
+                  "vendedor"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "forma_pagamento"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "cliente"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_comment_message"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_comment_title"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_status"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 10,
+            "modelos_ok": 10,
+            "erros_execucao": {},
+            "testes_total": 28,
+            "testes_ok": 28,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          }
+        },
+        "ia_1": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "forma_pagamento"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_geolocation"
+                ],
+                [
+                  "extra:dim_order"
+                ],
+                [
+                  "extra:dim_product_category_translation"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "forma_pagamento"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "cliente"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "olist_order_items_dataset",
+                  "extra:dim_order:olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "extra:dim_order:olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "extra:dim_order:olist_order_reviews_dataset.order_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_id"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_item_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_sequential"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_type"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_orders",
+              "detalhe": "dim_date ligada 5 vezes (mesmo alias no SQL)"
+            },
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_order_reviews",
+              "detalhe": "dim_date ligada 2 vezes (mesmo alias no SQL)"
+            }
+          ],
+          "execucao_sql": {
+            "modelos_total": 11,
+            "modelos_ok": 11,
+            "erros_execucao": {},
+            "testes_total": 40,
+            "testes_ok": 40,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 3,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 1,
+              "piora": 0,
+              "neutra": 5
+            },
+            "ligacoes": {
+              "melhora": 3,
+              "piora": 3,
+              "neutra": 0
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 8
+            },
+            "degeneradas": {
+              "melhora": 3,
+              "piora": 3,
+              "neutra": 0
+            }
+          }
+        },
+        "ia_2": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "forma_pagamento"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_geolocation"
+                ],
+                [
+                  "extra:dim_product_category"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_sequential"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "forma_pagamento"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "cliente"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_id"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_item_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_type"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 10,
+            "modelos_ok": 10,
+            "erros_execucao": {},
+            "testes_total": 32,
+            "testes_ok": 32,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 2,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 6
+            },
+            "ligacoes": {
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 0
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 8
+            },
+            "degeneradas": {
+              "melhora": 3,
+              "piora": 2,
+              "neutra": 0
+            }
+          }
+        },
+        "ia_3": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "forma_pagamento"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_geolocation"
+                ],
+                [
+                  "extra:dim_order"
+                ],
+                [
+                  "extra:dim_product_category"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_sequential"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "forma_pagamento"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "cliente"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "olist_order_items_dataset",
+                  "extra:dim_order:olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "extra:dim_order:olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "extra:dim_order:olist_order_reviews_dataset.order_id"
+                ]
+              ]
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_id"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_item_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_type"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_orders",
+              "detalhe": "dim_date ligada 5 vezes (mesmo alias no SQL)"
+            },
+            {
+              "tipo": "juncao_duplicada",
+              "modelo": "fct_order_reviews",
+              "detalhe": "dim_date ligada 2 vezes (mesmo alias no SQL)"
+            }
+          ],
+          "execucao_sql": {
+            "modelos_total": 11,
+            "modelos_ok": 11,
+            "erros_execucao": {},
+            "testes_total": 40,
+            "testes_ok": 40,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 3,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 6
+            },
+            "ligacoes": {
+              "melhora": 3,
+              "piora": 3,
+              "neutra": 0
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 8
+            },
+            "degeneradas": {
+              "melhora": 3,
+              "piora": 2,
+              "neutra": 0
+            }
+          }
+        },
+        "ia_4": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "forma_pagamento"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_geolocation"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_sequential"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "forma_pagamento"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "cliente"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_id"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_item_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_type"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 9,
+            "modelos_ok": 9,
+            "erros_execucao": {},
+            "testes_total": 30,
+            "testes_ok": 29,
+            "testes_falhos": [
+              {
+                "modelo": "fct_orders",
+                "coluna": "customer_key",
+                "teste": "not_null",
+                "ok": false,
+                "falhas": 99441
               }
             ],
             "fanout": [],
@@ -3191,29 +5460,172 @@
               "neutra": 4
             },
             "dimensoes": {
-              "melhora": 0,
+              "melhora": 2,
               "piora": 1,
-              "neutra": 6
+              "neutra": 3
             },
             "medidas": {
               "melhora": 0,
               "piora": 0,
-              "neutra": 18
+              "neutra": 6
             },
             "ligacoes": {
-              "melhora": 0,
-              "piora": 1,
-              "neutra": 12
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 0
             },
             "datas": {
               "melhora": 0,
               "piora": 0,
-              "neutra": 9
+              "neutra": 8
             },
             "degeneradas": {
-              "melhora": 19,
+              "melhora": 3,
               "piora": 2,
+              "neutra": 0
+            }
+          }
+        },
+        "ia_5": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "forma_pagamento"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_geolocation"
+                ],
+                [
+                  "extra:dim_product_category"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_sequential"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "forma_pagamento"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "cliente"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_id"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_item_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_type"
+                ]
+              ]
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 10,
+            "modelos_ok": 10,
+            "erros_execucao": {},
+            "testes_total": 32,
+            "testes_ok": 32,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          },
+          "mudancas_ia": {
+            "fatos": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 4
+            },
+            "dimensoes": {
+              "melhora": 2,
+              "piora": 2,
+              "neutra": 3
+            },
+            "medidas": {
+              "melhora": 0,
+              "piora": 0,
               "neutra": 6
+            },
+            "ligacoes": {
+              "melhora": 3,
+              "piora": 0,
+              "neutra": 0
+            },
+            "datas": {
+              "melhora": 0,
+              "piora": 0,
+              "neutra": 8
+            },
+            "degeneradas": {
+              "melhora": 3,
+              "piora": 2,
+              "neutra": 0
             }
           }
         }

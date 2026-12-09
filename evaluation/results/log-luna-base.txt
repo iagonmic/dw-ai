@@ -1,5 +1,5 @@
-Uninstalled 1 package in 2ms
-Installed 1 package in 4ms
+Uninstalled 1 package in 1ms
+Installed 1 package in 2ms
 == varejo
    ia_1: ok
    ia_2: ok
@@ -7,11 +7,11 @@ Installed 1 package in 4ms
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.78, correções 21, erros 0
-   ia_1: F1 médio 0.79, correções 24, erros 5
-   ia_2: F1 médio 0.79, correções 24, erros 5
-   ia_3: F1 médio 0.79, correções 22, erros 5
-   ia_4: F1 médio 0.79, correções 23, erros 5
-   ia_5: F1 médio 0.79, correções 23, erros 4
+   ia_1: F1 médio 0.79, correções 22, erros 4
+   ia_2: F1 médio 0.78, correções 27, erros 0
+   ia_3: F1 médio 0.81, correções 18, erros 0
+   ia_4: F1 médio 0.81, correções 22, erros 0
+   ia_5: F1 médio 0.81, correções 24, erros 0
 == universidade
    ia_1: ok
    ia_2: ok
@@ -19,22 +19,46 @@ Installed 1 package in 4ms
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.90, correções 9, erros 0
-   ia_1: F1 médio 0.93, correções 4, erros 0
-   ia_2: F1 médio 0.93, correções 4, erros 0
-   ia_3: F1 médio 0.89, correções 5, erros 2
-   ia_4: F1 médio 0.89, correções 5, erros 2
-   ia_5: F1 médio 0.93, correções 2, erros 0
+   ia_1: F1 médio 0.93, correções 2, erros 0
+   ia_2: F1 médio 0.93, correções 7, erros 0
+   ia_3: F1 médio 0.93, correções 4, erros 0
+   ia_4: F1 médio 0.93, correções 4, erros 0
+   ia_5: F1 médio 0.93, correções 4, erros 0
 == saude
    ia_1: ok
    ia_2: ok
-   ia_3: FALHOU (The AI provider returned JSON that does not match the dimensional-model schema.)
+   ia_3: ok
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.85, correções 49, erros 0
-   ia_1: F1 médio 0.92, correções 26, erros 7
-   ia_2: F1 médio 0.94, correções 35, erros 6
-   ia_3: F1 médio 0.85, correções 49, erros 0
-   ia_4: F1 médio 0.92, correções 37, erros 5
-   ia_5: F1 médio 0.92, correções 36, erros 2
+   ia_1: F1 médio 0.98, correções 28, erros 0
+   ia_2: F1 médio 0.92, correções 33, erros 0
+   ia_3: F1 médio 0.95, correções 35, erros 0
+   ia_4: F1 médio 0.94, correções 36, erros 0
+   ia_5: F1 médio 0.90, correções 20, erros 0
+== adventureworks
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: ok
+   deterministico: F1 médio 0.45, correções 53, erros 0
+   ia_1: F1 médio 0.55, correções 53, erros 0
+   ia_2: F1 médio 0.48, correções 43, erros 0
+   ia_3: F1 médio 0.70, correções 36, erros 0
+   ia_4: F1 médio 0.68, correções 37, erros 0
+   ia_5: F1 médio 0.54, correções 41, erros 0
+== olist
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: ok
+   deterministico: F1 médio 0.64, correções 19, erros 0
+   ia_1: F1 médio 0.86, correções 10, erros 0
+   ia_2: F1 médio 0.89, correções 10, erros 0
+   ia_3: F1 médio 0.84, correções 12, erros 0
+   ia_4: F1 médio 0.86, correções 10, erros 0
+   ia_5: F1 médio 0.81, correções 13, erros 0
 
 Resultados em evaluation/results/nous-gpt-6-luna-prompt-base

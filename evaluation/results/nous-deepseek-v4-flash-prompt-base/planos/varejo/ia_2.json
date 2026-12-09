@@ -3,7 +3,7 @@
     {
       "name": "fct_order_item",
       "source_table": "order_items",
-      "grain": "One row per order item line.",
+      "grain": "One row per order_item source record.",
       "measures": [
         "quantity",
         "unit_price",
@@ -21,33 +21,30 @@
         "line_total": "additive"
       },
       "degenerate_dimensions": [
-        "line_number",
-        "fulfillment_status",
-        "returned_flag",
-        "return_reason"
+        "line_number"
       ],
       "dimensions": [
         {
           "dimension": "dim_order",
           "source_column": "order_id",
-          "dimension_key": "order_key"
+          "dimension_key": "order_id"
         },
         {
           "dimension": "dim_product",
           "source_column": "product_id",
-          "dimension_key": "product_key"
+          "dimension_key": "product_id"
         }
       ],
       "date_columns": [
         "ship_date",
         "delivery_date"
       ],
-      "description": "Fact table capturing each line item in an order, including pricing, costs, discounts, taxes, and fulfillment details."
+      "description": "Fact table generated from source table order_items."
     },
     {
       "name": "fct_order",
       "source_table": "orders",
-      "grain": "One row per order.",
+      "grain": "One row per order source record.",
       "measures": [
         "gross_amount",
         "discount_amount",
@@ -62,27 +59,25 @@
         "shipping_amount": "additive",
         "net_amount": "additive"
       },
-      "degenerate_dimensions": [],
+      "degenerate_dimensions": [
+        "order_number",
+        "coupon_code"
+      ],
       "dimensions": [
         {
           "dimension": "dim_customer",
           "source_column": "customer_id",
-          "dimension_key": "customer_key"
+          "dimension_key": "customer_id"
         },
         {
           "dimension": "dim_store",
           "source_column": "store_id",
-          "dimension_key": "store_key"
+          "dimension_key": "store_id"
         },
         {
           "dimension": "dim_employee",
           "source_column": "employee_id",
-          "dimension_key": "employee_key"
-        },
-        {
-          "dimension": "dim_order",
-          "source_column": "order_id",
-          "dimension_key": "order_key"
+          "dimension_key": "employee_id"
         }
       ],
       "date_columns": [
@@ -90,7 +85,7 @@
         "created_at",
         "updated_at"
       ],
-      "description": "Fact table capturing order-level financial totals and header timestamps."
+      "description": "Fact table generated from source table orders."
     }
   ],
   "dimensions": [
@@ -106,7 +101,6 @@
         "phone",
         "segment",
         "loyalty_tier",
-        "signup_date",
         "birth_year",
         "gender",
         "city",
@@ -116,10 +110,25 @@
         "marketing_opt_in",
         "preferred_channel",
         "account_status",
-        "last_purchase_date",
         "credit_limit"
       ],
-      "description": "Customer dimension with demographic, account, and loyalty attributes."
+      "description": "Dimension generated from source table customers."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension generated from temporal columns detected in fact tables."
     },
     {
       "name": "dim_employee",
@@ -131,13 +140,12 @@
         "employee_name",
         "role",
         "department",
-        "hire_date",
         "store_id",
         "manager_id",
         "employment_type",
         "active"
       ],
-      "description": "Employee dimension with role, department, and store assignment."
+      "description": "Dimension generated from source table employees."
     },
     {
       "name": "dim_order",
@@ -146,14 +154,22 @@
       "surrogate_key": "order_key",
       "columns": [
         "order_number",
+        "customer_id",
+        "store_id",
+        "employee_id",
         "order_status",
         "payment_method",
         "currency",
+        "gross_amount",
+        "discount_amount",
+        "tax_amount",
+        "shipping_amount",
+        "net_amount",
         "delivery_city",
         "delivery_state",
         "coupon_code"
       ],
-      "description": "Order dimension containing header-level descriptive attributes (no measures)."
+      "description": "Dimension generated from source table orders."
     },
     {
       "name": "dim_product",
@@ -171,14 +187,13 @@
         "unit_cost",
         "list_price",
         "standard_margin",
-        "launch_date",
         "active",
         "supplier_name",
         "supplier_country",
         "weight_kg",
         "warranty_months"
       ],
-      "description": "Product dimension with categorization, pricing, and supplier details."
+      "description": "Dimension generated from source table products."
     },
     {
       "name": "dim_store",
@@ -193,59 +208,33 @@
         "city",
         "state",
         "country",
-        "opened_date",
         "manager_name",
         "square_meters",
         "active"
       ],
-      "description": "Store dimension with location, channel, and physical attributes."
-    },
-    {
-      "name": "dim_date",
-      "source_table": null,
-      "natural_key": "date_day",
-      "surrogate_key": "date_key",
-      "columns": [
-        "date_day",
-        "year",
-        "quarter",
-        "month",
-        "month_name",
-        "day_of_month",
-        "day_of_week"
-      ],
-      "description": "Calendar date dimension generated to cover all dates referenced in fact tables."
+      "description": "Dimension generated from source table stores."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "All identified foreign-key relationships (e.g., orders.customer_id → customers.customer_id) are enforced in the model.",
-    "Dimensions are treated as Type 1 (overwrite) for simplicity; no historical tracking is implemented.",
-    "Measures in fact tables are additive unless explicitly marked non_additive (e.g., unit_price, unit_cost).",
-    "The date dimension will be generated to span the full range of dates present in order_date, ship_date, delivery_date, created_at, updated_at, signup_date, last_purchase_date, hire_date, launch_date, and opened_date.",
-    "Degenerate dimensions in fct_order_item (fulfillment_status, returned_flag, return_reason) are retained for granular analysis; they are not promoted to separate dimensions due to low cardinality and context-specific usage.",
-    "Monetary measures originally in the orders table (gross_amount, discount_amount, tax_amount, shipping_amount, net_amount) are placed exclusively in fct_order, not in dim_order, to maintain a clear separation between facts and dimensions."
+    "This model was generated from schema, profiling statistics, and bounded samples.",
+    "Review grains, measures, and relationship tests before using the dbt project in production."
   ],
-  "unresolved_questions": [
-    "Should slowly changing dimensions (SCD Type 2) be implemented for customer attributes like segment, loyalty_tier, or account_status? Current plan assumes Type 1.",
-    "Is a separate delivery address dimension warranted? Currently delivery_city and delivery_state are in dim_order; they could be normalized if address analysis is needed.",
-    "Should return-related information (returned_flag, return_reason) be modeled as a separate fact table for return events? Currently they are degenerate dimensions in fct_order_item.",
-    "Are there any additional fact tables needed, such as a customer snapshot fact (e.g., last purchase, credit limit) or a product inventory fact? Not included in this plan."
-  ],
-  "confidence": 0.854,
+  "unresolved_questions": [],
+  "confidence": 0.914,
   "confidence_breakdown": {
     "relationship_evidence": 0.583,
     "source_coverage": 1.0,
     "fact_definition_quality": 1.0,
     "reference_consistency": 1.0,
-    "ambiguity_control": 0.375
+    "ambiguity_control": 0.975
   },
-  "rationale": "The dimensional model is built around the core business process of order fulfillment. Two fact tables are defined: fct_order_item at the line-item grain (source: order_items) and fct_order at the order grain (source: orders). This dual-grain approach supports both detailed line analysis and order-level financial reporting. Measures are assigned to the appropriate fact table: line-level pricing and costs in fct_order_item, order-level totals in fct_order. The dim_order dimension is stripped of monetary measures and foreign keys to other dimensions (customer_id, store_id, employee_id) to avoid redundancy; those keys are placed as dimension references in fct_order. Degenerate dimensions in fct_order_item include line_number, fulfillment_status, returned_flag, and return_reason to preserve granular event details without creating separate dimensions. The date dimension is included to enable time-based analysis across all temporal columns. All source table and column names are preserved exactly. The model leverages the identified relationships (e.g., orders.customer_id → customers.customer_id) to join dimensions. Assumptions about additivity and SCD handling are stated explicitly, and unresolved questions highlight areas for further business input.",
-  "generation_method": "ai",
-  "ai_provider": "Nous Portal",
-  "ai_model": "deepseek/deepseek-v4-flash",
-  "ai_response_id": "gen-1796690375-JL85BamMjLsP3abuZJo5",
-  "ai_prompt_tokens": 8747,
-  "ai_completion_tokens": 5792,
-  "ai_error": null
+  "rationale": "Deterministic Kimball heuristics identified transaction-like fact tables, descriptive dimensions, measures, and date columns.",
+  "generation_method": "deterministic",
+  "ai_provider": "Groq",
+  "ai_model": "openai/gpt-oss-120b",
+  "ai_response_id": null,
+  "ai_prompt_tokens": null,
+  "ai_completion_tokens": null,
+  "ai_error": "The AI response did not contain any fact tables."
 }

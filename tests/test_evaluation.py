@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import json
 from pathlib import Path
 
 from dw_ai.dbt_generator import generate_dbt_project
@@ -107,3 +108,14 @@ def test_base_prompt_drops_only_the_kimball_rules(monkeypatch) -> None:
     with_rules, base = (call["messages"][0]["content"] for call in sent)
     assert with_rules == base + " " + ai_agent.MODELLING_GUIDANCE
     assert all("temperature" not in call for call in sent)
+
+
+def test_both_prompts_carry_the_output_format() -> None:
+    from dw_ai import ai_agent
+
+    _, _, profile, plan = _retail()
+    for guidance in (True, False):
+        user = json.loads(ai_agent.build_messages(profile, plan, guidance)[1]["content"])
+        assert user["output_format"] == ai_agent.OUTPUT_FORMAT
+        link = user["output_format"]["facts"][0]["dimensions"][0]
+        assert set(link) == {"dimension", "source_column"}

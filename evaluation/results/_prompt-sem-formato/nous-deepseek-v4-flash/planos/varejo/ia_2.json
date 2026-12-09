@@ -1,0 +1,250 @@
+{
+  "facts": [
+    {
+      "name": "fct_order_item",
+      "source_table": "order_items",
+      "grain": "One row per line item in an order.",
+      "measures": [
+        "quantity",
+        "unit_price",
+        "unit_cost",
+        "line_discount",
+        "line_tax",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "quantity": "additive",
+        "unit_price": "non_additive",
+        "unit_cost": "non_additive",
+        "line_discount": "additive",
+        "line_tax": "additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "line_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_order",
+          "source_column": "order_id",
+          "dimension_key": "order_key"
+        },
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": "product_key"
+        }
+      ],
+      "date_columns": [
+        "ship_date",
+        "delivery_date"
+      ],
+      "description": "Captures each product line within an order, including pricing, cost, discount, tax, and fulfillment dates."
+    },
+    {
+      "name": "fct_order",
+      "source_table": "orders",
+      "grain": "One row per order header.",
+      "measures": [
+        "gross_amount",
+        "discount_amount",
+        "tax_amount",
+        "shipping_amount",
+        "net_amount"
+      ],
+      "measure_additivity": {
+        "gross_amount": "additive",
+        "discount_amount": "additive",
+        "tax_amount": "additive",
+        "shipping_amount": "additive",
+        "net_amount": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_number",
+        "coupon_code"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_key"
+        },
+        {
+          "dimension": "dim_store",
+          "source_column": "store_id",
+          "dimension_key": "store_key"
+        },
+        {
+          "dimension": "dim_employee",
+          "source_column": "employee_id",
+          "dimension_key": "employee_key"
+        }
+      ],
+      "date_columns": [
+        "order_date"
+      ],
+      "description": "Captures order header financial amounts and references to customer, store, and employee."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "customers",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_code",
+        "customer_name",
+        "email",
+        "phone",
+        "segment",
+        "loyalty_tier",
+        "signup_date",
+        "birth_year",
+        "gender",
+        "city",
+        "state",
+        "country",
+        "postal_code",
+        "marketing_opt_in",
+        "preferred_channel",
+        "account_status",
+        "last_purchase_date",
+        "credit_limit"
+      ],
+      "description": "Customer demographic, geographic, and account attributes."
+    },
+    {
+      "name": "dim_employee",
+      "source_table": "employees",
+      "natural_key": "employee_id",
+      "surrogate_key": "employee_key",
+      "columns": [
+        "employee_code",
+        "employee_name",
+        "role",
+        "department",
+        "store_id",
+        "manager_id",
+        "hire_date",
+        "employment_type",
+        "active"
+      ],
+      "description": "Employee attributes including role, department, and manager reference."
+    },
+    {
+      "name": "dim_order",
+      "source_table": "orders",
+      "natural_key": "order_id",
+      "surrogate_key": "order_key",
+      "columns": [
+        "order_number",
+        "customer_id",
+        "store_id",
+        "employee_id",
+        "order_status",
+        "payment_method",
+        "currency",
+        "delivery_city",
+        "delivery_state",
+        "coupon_code"
+      ],
+      "description": "Order header attributes excluding financial measures and dates (those belong in the fact)."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "products",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "sku",
+        "product_name",
+        "category",
+        "subcategory",
+        "brand",
+        "color",
+        "size",
+        "unit_cost",
+        "list_price",
+        "standard_margin",
+        "launch_date",
+        "active",
+        "supplier_name",
+        "supplier_country",
+        "weight_kg",
+        "warranty_months"
+      ],
+      "description": "Product catalog attributes including pricing, supplier, and physical properties."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "stores",
+      "natural_key": "store_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "store_code",
+        "store_name",
+        "channel",
+        "region",
+        "city",
+        "state",
+        "country",
+        "opened_date",
+        "manager_name",
+        "square_meters",
+        "active"
+      ],
+      "description": "Store location and operational attributes."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Standard calendar dimension for all business date roles."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The orders table is an event header, not a planning/configuration table, so it is modeled as a fact.",
+    "coupon_code in orders is a degenerate dimension because no separate coupon/promotion table exists; it is kept as a degenerate dimension in fct_order.",
+    "created_at and updated_at in orders are audit timestamps, not business dates, so they are excluded from date_columns.",
+    "signup_date in customers and hire_date in employees are attributes of those dimensions, not fact dates.",
+    "last_purchase_date in customers is a customer attribute, not a fact date.",
+    "launch_date in products is a product attribute, not a fact date.",
+    "birth_year is an integer year, not a date, and is kept as a dimension attribute.",
+    "All relationships identified in the profile are assumed to be foreign-key references.",
+    "The grain of fct_order_item is one row per order_item_id; the grain of fct_order is one row per order_id."
+  ],
+  "unresolved_questions": [
+    "Should coupon_code be promoted to a separate dim_coupon dimension if a coupon master table exists in the future?",
+    "Is the unit_cost in order_items intended to be the cost at time of sale (non_additive) or a standard cost?",
+    "Are there any slowly changing dimension (SCD) requirements for customers, products, or stores?",
+    "Should the delivery_city and delivery_state in orders be modeled as a separate dim_delivery_location dimension?"
+  ],
+  "confidence": 0.845,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.583,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 1.0,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.285
+  },
+  "rationale": "The dataset contains six tables: customers, employees, order_items, orders, products, and stores. The relationships show that orders is the central fact table linking customers, stores, and employees. order_items is a detail fact table linked to orders and products. I have created two fact tables: fct_order (header grain) and fct_order_item (line-item grain). For fct_order, I removed gross_amount, discount_amount, tax_amount, shipping_amount, and net_amount from dim_order because they are additive measures that belong in the fact. I also removed order_date from dim_order and placed it in date_columns. I excluded created_at and updated_at because they are audit timestamps. For fct_order_item, I kept unit_price and unit_cost as non_additive because they are unit-level prices/costs that should not be summed across rows. I kept line_number as a degenerate dimension. I included ship_date and delivery_date as date roles. I did not create a separate dim_coupon because no coupon table exists; coupon_code is kept as a degenerate dimension. I included all columns from each source table in the corresponding dimension, except those moved to facts. The dim_date is a standard calendar dimension to be joined via date_key for each date role.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796688899-1dPlnetRLnFSDRNxRlAk",
+  "ai_prompt_tokens": 8949,
+  "ai_completion_tokens": 1911,
+  "ai_error": null
+}

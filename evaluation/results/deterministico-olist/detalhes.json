@@ -1,0 +1,142 @@
+{
+  "gerado_em": "2026-12-08T12:49:34+00:00",
+  "dw_ai_versao": "0.2.0",
+  "git_commit": "dbba663",
+  "provedor": null,
+  "modelo": null,
+  "temperatura": null,
+  "prompt": null,
+  "cenarios": {
+    "olist": {
+      "tabelas": 9,
+      "relacionamentos_perfil": {
+        "vp": 0,
+        "fp": 0,
+        "fn": 7,
+        "precisao": 0.0,
+        "revocacao": 0.0,
+        "f1": 0.0
+      },
+      "execucoes": {
+        "deterministico": {
+          "diferencas": {
+            "fatos": {
+              "faltou": [],
+              "sobrou": []
+            },
+            "dimensoes": {
+              "faltou": [
+                [
+                  "forma_pagamento"
+                ]
+              ],
+              "sobrou": [
+                [
+                  "extra:dim_olist_geolocation_dataset"
+                ],
+                [
+                  "extra:dim_product_category_name_translation"
+                ]
+              ]
+            },
+            "medidas": {
+              "faltou": [],
+              "sobrou": [
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.payment_sequential"
+                ]
+              ]
+            },
+            "ligacoes": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_items_dataset",
+                  "produto"
+                ],
+                [
+                  "olist_order_items_dataset",
+                  "vendedor"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "forma_pagamento"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "cliente"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "cliente"
+                ]
+              ],
+              "sobrou": []
+            },
+            "datas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_orders_dataset.order_purchase_timestamp"
+                ]
+              ],
+              "sobrou": []
+            },
+            "degeneradas": {
+              "faltou": [
+                [
+                  "olist_order_items_dataset",
+                  "olist_order_items_dataset.order_id"
+                ],
+                [
+                  "olist_order_payments_dataset",
+                  "olist_order_payments_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.order_id"
+                ],
+                [
+                  "olist_order_reviews_dataset",
+                  "olist_order_reviews_dataset.review_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_id"
+                ],
+                [
+                  "olist_orders_dataset",
+                  "olist_orders_dataset.order_status"
+                ]
+              ],
+              "sobrou": []
+            }
+          },
+          "problemas_plano": [],
+          "execucao_sql": {
+            "modelos_total": 10,
+            "modelos_ok": 10,
+            "erros_execucao": {},
+            "testes_total": 28,
+            "testes_ok": 28,
+            "testes_falhos": [],
+            "fanout": [],
+            "alias_duplicado": []
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,398 @@
+{
+  "facts": [
+    {
+      "name": "fct_sales_order_detail",
+      "source_table": "sales_order_detail",
+      "grain": "One row per sales_order_detail_id (line item in a sales order).",
+      "measures": [
+        "order_qty",
+        "unit_price",
+        "unit_price_discount",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "order_qty": "additive",
+        "unit_price": "non_additive",
+        "unit_price_discount": "non_additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "carrier_tracking_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": "product_key"
+        },
+        {
+          "dimension": "dim_special_offer",
+          "source_column": "special_offer_id",
+          "dimension_key": "special_offer_key"
+        }
+      ],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Fact table capturing each line item from sales_order_detail. Measures include quantity, unit price, discount, and line total. Degenerate dimension carrier_tracking_number is retained for operational tracking. The grain is one row per sales_order_detail_id."
+    },
+    {
+      "name": "fct_sales_order_header",
+      "source_table": "sales_order_header",
+      "grain": "One row per sales_order_id (header of a sales order).",
+      "measures": [
+        "sub_total",
+        "tax_amt",
+        "freight",
+        "total_due"
+      ],
+      "measure_additivity": {
+        "sub_total": "additive",
+        "tax_amt": "additive",
+        "freight": "additive",
+        "total_due": "additive"
+      },
+      "degenerate_dimensions": [
+        "revision_number",
+        "sales_order_number",
+        "purchase_order_number",
+        "account_number",
+        "credit_card_approval_code"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": "customer_key"
+        },
+        {
+          "dimension": "dim_sales_person",
+          "source_column": "sales_person_id",
+          "dimension_key": "sales_person_key"
+        },
+        {
+          "dimension": "dim_sales_territory",
+          "source_column": "territory_id",
+          "dimension_key": "territory_key"
+        },
+        {
+          "dimension": "dim_currency_rate",
+          "source_column": "currency_rate_id",
+          "dimension_key": "currency_rate_key"
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "due_date",
+        "ship_date",
+        "modified_date"
+      ],
+      "description": "Fact table capturing each sales order header from sales_order_header. Measures include monetary totals. Degenerate dimensions include order identifiers and approval codes. Dimensions include customer, sales person, territory, and currency rate. The grain is one row per sales_order_id."
+    },
+    {
+      "name": "fct_sales_person",
+      "source_table": "sales_person",
+      "grain": "One row per sales person (business_entity_id).",
+      "measures": [
+        "sales_quota",
+        "bonus",
+        "commission_pct",
+        "sales_ytd",
+        "sales_last_year"
+      ],
+      "measure_additivity": {
+        "sales_quota": "non_additive",
+        "bonus": "additive",
+        "commission_pct": "non_additive",
+        "sales_ytd": "non_additive",
+        "sales_last_year": "non_additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [
+        {
+          "dimension": "dim_sales_territory",
+          "source_column": "territory_id",
+          "dimension_key": "territory_key"
+        }
+      ],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Fact table capturing sales person performance metrics. Measures include quota, bonus, commission, and sales amounts. Sales_quota and commission_pct are non-additive; sales_ytd and sales_last_year are non-additive because they are cumulative. The grain is one row per sales person."
+    },
+    {
+      "name": "fct_sales_territory",
+      "source_table": "sales_territory",
+      "grain": "One row per sales territory (territory_id).",
+      "measures": [
+        "sales_ytd",
+        "sales_last_year",
+        "cost_ytd",
+        "cost_last_year"
+      ],
+      "measure_additivity": {
+        "sales_ytd": "non_additive",
+        "sales_last_year": "non_additive",
+        "cost_ytd": "non_additive",
+        "cost_last_year": "non_additive"
+      },
+      "degenerate_dimensions": [
+        "country_region_code"
+      ],
+      "dimensions": [],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Fact table capturing territory-level sales and cost aggregates. All measures are non-additive because they represent cumulative year-to-date or prior-year values. The grain is one row per territory."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_currency",
+      "source_table": "currency",
+      "natural_key": "currency_code",
+      "surrogate_key": "currency_key",
+      "columns": [
+        "currency_code",
+        "name",
+        "modified_date"
+      ],
+      "description": "Dimension for currency codes and names. Natural key is currency_code."
+    },
+    {
+      "name": "dim_currency_rate",
+      "source_table": "currency_rate",
+      "natural_key": "currency_rate_id",
+      "surrogate_key": "currency_rate_key",
+      "columns": [
+        "currency_rate_id",
+        "currency_rate_date",
+        "from_currency_code",
+        "to_currency_code",
+        "average_rate",
+        "end_of_day_rate",
+        "modified_date"
+      ],
+      "description": "Dimension for currency exchange rates. Natural key is currency_rate_id. Includes date and both currency codes."
+    },
+    {
+      "name": "dim_customer",
+      "source_table": "customer",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_id",
+        "person_id",
+        "store_id",
+        "territory_id",
+        "account_number",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for customers. Natural key is customer_id. Includes references to person, store, and territory."
+    },
+    {
+      "name": "dim_person",
+      "source_table": "person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "person_key",
+      "columns": [
+        "business_entity_id",
+        "person_type",
+        "name_style",
+        "title",
+        "first_name",
+        "middle_name",
+        "last_name",
+        "suffix",
+        "email_promotion",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for persons (individuals). Natural key is business_entity_id. Includes name components and contact preferences."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "product",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "product_id",
+        "name",
+        "product_number",
+        "make_flag",
+        "finished_goods_flag",
+        "color",
+        "safety_stock_level",
+        "reorder_point",
+        "standard_cost",
+        "list_price",
+        "size",
+        "size_unit_measure_code",
+        "weight_unit_measure_code",
+        "weight",
+        "days_to_manufacture",
+        "product_line",
+        "class",
+        "style",
+        "product_subcategory_id",
+        "product_model_id",
+        "sell_start_date",
+        "sell_end_date",
+        "discontinued_date",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for products. Natural key is product_id. Includes all product attributes. Note: discontinued_date is all nulls in the sample."
+    },
+    {
+      "name": "dim_product_category",
+      "source_table": "product_category",
+      "natural_key": "product_category_id",
+      "surrogate_key": "product_category_key",
+      "columns": [
+        "product_category_id",
+        "name",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for product categories. Natural key is product_category_id."
+    },
+    {
+      "name": "dim_product_subcategory",
+      "source_table": "product_subcategory",
+      "natural_key": "product_subcategory_id",
+      "surrogate_key": "product_subcategory_key",
+      "columns": [
+        "product_subcategory_id",
+        "product_category_id",
+        "name",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for product subcategories. Natural key is product_subcategory_id. Includes reference to product category."
+    },
+    {
+      "name": "dim_sales_person",
+      "source_table": "sales_person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "sales_person_key",
+      "columns": [
+        "business_entity_id",
+        "territory_id",
+        "sales_quota",
+        "bonus",
+        "commission_pct",
+        "sales_ytd",
+        "sales_last_year",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for sales persons. Natural key is business_entity_id. Includes performance metrics that are also used as measures in fct_sales_person; here they are included for descriptive context."
+    },
+    {
+      "name": "dim_sales_territory",
+      "source_table": "sales_territory",
+      "natural_key": "territory_id",
+      "surrogate_key": "territory_key",
+      "columns": [
+        "territory_id",
+        "name",
+        "country_region_code",
+        "territory_group",
+        "sales_ytd",
+        "sales_last_year",
+        "cost_ytd",
+        "cost_last_year",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for sales territories. Natural key is territory_id. Includes geographic grouping and aggregate metrics."
+    },
+    {
+      "name": "dim_special_offer",
+      "source_table": "special_offer",
+      "natural_key": "special_offer_id",
+      "surrogate_key": "special_offer_key",
+      "columns": [
+        "special_offer_id",
+        "description",
+        "discount_pct",
+        "type",
+        "category",
+        "start_date",
+        "end_date",
+        "min_qty",
+        "max_qty",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for special offers/promotions. Natural key is special_offer_id. Includes discount details and validity dates."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "store",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "business_entity_id",
+        "name",
+        "sales_person_id",
+        "rowguid",
+        "modified_date"
+      ],
+      "description": "Dimension for stores (resellers). Natural key is business_entity_id. Includes store name and assigned sales person."
+    },
+    {
+      "name": "dim_date",
+      "source_table": null,
+      "natural_key": "date_day",
+      "surrogate_key": "date_key",
+      "columns": [
+        "date_day",
+        "year",
+        "quarter",
+        "month",
+        "month_name",
+        "day_of_month",
+        "day_of_week"
+      ],
+      "description": "Calendar dimension generated from temporal columns in fact tables. Provides standard date attributes for filtering and grouping."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The dataset is from a sales system (AdventureWorks-like).",
+    "currency_rate_id in sales_order_header is a foreign key to currency_rate; it is 55.6% null, meaning many orders do not use a foreign currency conversion.",
+    "sales_person_id in sales_order_header is 87.9% null, indicating many orders are not associated with a sales person (likely online orders).",
+    "store_id in customer is 93.3% null, meaning most customers are individuals (person_id populated) rather than stores.",
+    "dim_sales_person includes measures (sales_quota, bonus, etc.) for descriptive purposes; these are also modeled as a separate fact table (fct_sales_person) for analytical flexibility.",
+    "dim_sales_territory includes aggregate metrics (sales_ytd, etc.) for convenience; these are also captured in fct_sales_territory.",
+    "The date dimension will be generated to cover the range of dates in order_date, due_date, ship_date, currency_rate_date, and other temporal columns.",
+    "All surrogate keys will be generated using a hash or sequence; natural keys are preserved for traceability.",
+    "SCD Type 1 is assumed for all dimensions unless historical tracking is explicitly required."
+  ],
+  "unresolved_questions": [
+    "Should dim_sales_person and dim_sales_territory include the aggregate measures (sales_ytd, etc.) as attributes, or should they only be in the fact tables? The current plan includes them in both for flexibility, but this duplicates data.",
+    "Is the currency_rate_id in sales_order_header intended to be a degenerate dimension or a reference to a separate currency rate dimension? The fallback treated currency_rate as a dimension; we follow that but note the high null rate.",
+    "Should dim_person be merged into dim_customer for simplicity? Currently separate because person_id in customer is 3.5% null and store customers have no person.",
+    "Are there any slowly changing dimensions (e.g., product price changes) that require SCD Type 2 handling? The current plan assumes Type 1.",
+    "The product table has a discontinued_date column that is 100% null; should it be excluded from dim_product? It is retained for completeness but may be dropped."
+  ],
+  "confidence": 0.904,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.949,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 0.975,
+    "reference_consistency": 1.0,
+    "ambiguity_control": 0.2
+  },
+  "rationale": "The dataset profile reveals a classic sales schema with orders, customers, products, and currency. The fallback plan correctly identifies core facts (sales_order_detail, sales_order_header) and dimensions (product, customer, etc.). I refined the plan by: (1) adding dimensions for sales_person, sales_territory, and currency_rate to fct_sales_order_header based on foreign key columns (sales_person_id, territory_id, currency_rate_id) present in the source; (2) creating separate fact tables for sales_person and sales_territory to capture their metrics at their natural grain; (3) including all relevant columns in dimensions (e.g., modified_date for tracking); (4) setting measure additivity more precisely (e.g., unit_price is non-additive, sales_ytd is non-additive). The grain of each fact is explicitly tied to its source table's primary key or natural identifier. The date dimension is included to support time-based analysis. Assumptions are documented for null-heavy columns and potential SCD needs.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796734755-TSkhVYSApV87CaUWfnrU",
+  "ai_prompt_tokens": 13339,
+  "ai_completion_tokens": 3435,
+  "ai_error": null
+}

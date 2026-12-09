@@ -21,7 +21,7 @@ ARMS = [
     ("Claude Opus 5.5 (teto)", "base", "claude-opus-5-5-prompt-base"),
     ("Claude Opus 5.5 (teto)", "regras", "claude-opus-5-5"),
 ]
-SCENARIOS = ("varejo", "universidade", "saude")
+SCENARIOS = ("varejo", "universidade", "saude", "adventureworks", "olist")
 
 
 def _mean_sd(values: list[float], digits: int = 2) -> str:
@@ -53,6 +53,8 @@ def main() -> None:
             if not path.exists():
                 continue
             rows = [r for r in csv.DictReader(path.open(encoding="utf-8")) if r["cenario"] == scenario]
+            if not rows:  # scenario not run for this arm yet
+                continue
             if not det_written:
                 det = next(r for r in rows if r["execucao"] == "deterministico")
                 out.append(f"| determinístico | – | – | {float(det['f1_medio']):.2f} | {det['correcoes']} | – | – | 0 |")

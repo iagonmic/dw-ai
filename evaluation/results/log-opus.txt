@@ -1,16 +1,16 @@
 Uninstalled 1 package in 3ms
-Installed 1 package in 3ms
+Installed 1 package in 4ms
 == varejo
-   ia_1: reaproveitada da resposta salva · ok
+   ia_1: ok
    ia_2: ok
    ia_3: ok
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.78, correções 21, erros 0
    ia_1: F1 médio 0.93, correções 8, erros 0
-   ia_2: F1 médio 0.93, correções 8, erros 0
-   ia_3: F1 médio 0.91, correções 10, erros 0
-   ia_4: F1 médio 0.91, correções 14, erros 0
+   ia_2: F1 médio 0.93, correções 7, erros 0
+   ia_3: F1 médio 0.91, correções 11, erros 0
+   ia_4: F1 médio 0.93, correções 7, erros 0
    ia_5: F1 médio 0.93, correções 9, erros 0
 == universidade
    ia_1: ok
@@ -19,11 +19,11 @@ Installed 1 package in 3ms
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.90, correções 9, erros 0
-   ia_1: F1 médio 0.90, correções 8, erros 0
+   ia_1: F1 médio 0.92, correções 7, erros 0
    ia_2: F1 médio 0.92, correções 7, erros 0
    ia_3: F1 médio 0.92, correções 7, erros 0
    ia_4: F1 médio 0.92, correções 7, erros 0
-   ia_5: F1 médio 0.92, correções 7, erros 0
+   ia_5: F1 médio 0.92, correções 8, erros 0
 == saude
    ia_1: ok
    ia_2: ok
@@ -31,10 +31,34 @@ Installed 1 package in 3ms
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.85, correções 49, erros 0
-   ia_1: F1 médio 0.85, correções 43, erros 0
-   ia_2: F1 médio 0.84, correções 47, erros 0
-   ia_3: F1 médio 0.89, correções 31, erros 0
-   ia_4: F1 médio 0.84, correções 47, erros 0
-   ia_5: F1 médio 0.85, correções 43, erros 0
+   ia_1: F1 médio 0.87, correções 32, erros 0
+   ia_2: F1 médio 0.85, correções 38, erros 0
+   ia_3: F1 médio 0.85, correções 37, erros 0
+   ia_4: F1 médio 0.85, correções 40, erros 0
+   ia_5: F1 médio 0.90, correções 21, erros 0
+== adventureworks
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: ok
+   deterministico: F1 médio 0.45, correções 53, erros 0
+   ia_1: F1 médio 0.68, correções 41, erros 0
+   ia_2: F1 médio 0.68, correções 41, erros 0
+   ia_3: F1 médio 0.68, correções 39, erros 0
+   ia_4: F1 médio 0.68, correções 40, erros 0
+   ia_5: F1 médio 0.68, correções 40, erros 0
+== olist
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: ok
+   deterministico: F1 médio 0.64, correções 19, erros 0
+   ia_1: F1 médio 0.85, correções 14, erros 0
+   ia_2: F1 médio 0.82, correções 14, erros 0
+   ia_3: F1 médio 0.85, correções 14, erros 0
+   ia_4: F1 médio 0.85, correções 12, erros 0
+   ia_5: F1 médio 0.85, correções 12, erros 0
 
 Resultados em evaluation/results/claude-opus-5-5

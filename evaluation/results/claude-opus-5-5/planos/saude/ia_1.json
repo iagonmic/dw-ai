@@ -3,7 +3,7 @@
     {
       "name": "fct_claim",
       "source_table": "claims",
-      "grain": "One row per claim (claim_id), the header-level billing submission for an encounter to a payer.",
+      "grain": "One row per claim (claim_id), the header-level billing record submitted for one encounter.",
       "measures": [
         "billed_amount",
         "allowed_amount",
@@ -22,38 +22,34 @@
       },
       "degenerate_dimensions": [
         "claim_id",
-        "claim_number"
+        "claim_number",
+        "encounter_id"
       ],
       "dimensions": [
         {
-          "dimension": "dim_encounter",
-          "source_column": "encounter_id",
-          "dimension_key": "encounter_id"
-        },
-        {
           "dimension": "dim_patient",
           "source_column": "patient_id",
-          "dimension_key": "patient_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_provider",
           "source_column": "provider_id",
-          "dimension_key": "provider_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_department",
           "source_column": "department_id",
-          "dimension_key": "department_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_payer",
           "source_column": "payer_name",
-          "dimension_key": "payer_name"
+          "dimension_key": null
         },
         {
           "dimension": "dim_claim_status",
           "source_column": "claim_status",
-          "dimension_key": "claim_status"
+          "dimension_key": null
         }
       ],
       "date_columns": [
@@ -61,7 +57,7 @@
         "service_date",
         "paid_date"
       ],
-      "description": "Claim financial fact capturing billed, allowed, paid, patient-responsibility and denied amounts per claim, with claim submission, service and payment date roles. paid_date is null for unpaid claims."
+      "description": "Claim revenue-cycle fact with billed, allowed, paid, patient-responsibility and denied amounts. Joined to dim_date in three roles: claim (submission) date, service date and paid date. paid_date is null for unpaid claims."
     },
     {
       "name": "fct_encounter",
@@ -79,48 +75,53 @@
         "patient_responsibility": "additive",
         "payer_paid_amount": "additive"
       },
-      "degenerate_dimensions": [],
+      "degenerate_dimensions": [
+        "encounter_id",
+        "visit_reason",
+        "check_in_time",
+        "check_out_time"
+      ],
       "dimensions": [
-        {
-          "dimension": "dim_encounter",
-          "source_column": "encounter_id",
-          "dimension_key": "encounter_id"
-        },
         {
           "dimension": "dim_patient",
           "source_column": "patient_id",
-          "dimension_key": "patient_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_provider",
           "source_column": "provider_id",
-          "dimension_key": "provider_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_department",
           "source_column": "department_id",
-          "dimension_key": "department_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_diagnosis",
           "source_column": "primary_diagnosis_code",
-          "dimension_key": "diagnosis_code"
+          "dimension_key": null
         },
         {
           "dimension": "dim_procedure",
           "source_column": "primary_procedure_code",
-          "dimension_key": "procedure_code"
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_encounter_profile",
+          "source_column": "encounter_type",
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "encounter_date"
       ],
-      "description": "Encounter activity fact with visit duration and encounter-level charge and payment amounts, linked to the primary diagnosis and primary procedure reference dimensions."
+      "description": "Clinical encounter activity fact holding visit duration and charge/payment amounts. Primary diagnosis and primary procedure are role-playing references to dim_diagnosis and dim_procedure. Low-cardinality encounter attributes are grouped into the dim_encounter_profile junk dimension."
     },
     {
       "name": "fct_lab_result",
       "source_table": "lab_results",
-      "grain": "One row per lab result (lab_result_id) for a single test on a specimen.",
+      "grain": "One row per resulted lab test (lab_result_id).",
       "measures": [
         "result_value",
         "reference_low",
@@ -135,46 +136,43 @@
       },
       "degenerate_dimensions": [
         "lab_result_id",
+        "encounter_id",
         "abnormal_flag",
-        "result_status"
+        "result_status",
+        "performing_lab"
       ],
       "dimensions": [
         {
-          "dimension": "dim_encounter",
-          "source_column": "encounter_id",
-          "dimension_key": "encounter_id"
-        },
-        {
           "dimension": "dim_patient",
           "source_column": "patient_id",
-          "dimension_key": "patient_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_provider",
           "source_column": "ordering_provider_id",
-          "dimension_key": "provider_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_department",
           "source_column": "department_id",
-          "dimension_key": "department_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_procedure",
           "source_column": "procedure_code",
-          "dimension_key": "procedure_code"
+          "dimension_key": null
         },
         {
           "dimension": "dim_lab_test",
           "source_column": "loinc_code",
-          "dimension_key": "loinc_code"
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "specimen_collected_date",
         "result_date"
       ],
-      "description": "Lab result fact holding the observed value and reference range (non-additive clinical values) plus an additive charge amount, with specimen collection and result date roles."
+      "description": "Lab result fact. result_value and reference ranges are lab values that must not be summed; they are only meaningful within one lab test and unit. charge_amount is the only additive measure."
     },
     {
       "name": "fct_medication_order",
@@ -193,33 +191,29 @@
         "estimated_cost": "additive"
       },
       "degenerate_dimensions": [
-        "med_order_id"
+        "med_order_id",
+        "encounter_id"
       ],
       "dimensions": [
         {
-          "dimension": "dim_encounter",
-          "source_column": "encounter_id",
-          "dimension_key": "encounter_id"
-        },
-        {
           "dimension": "dim_patient",
           "source_column": "patient_id",
-          "dimension_key": "patient_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_provider",
           "source_column": "ordering_provider_id",
-          "dimension_key": "provider_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_medication",
           "source_column": "medication_code",
-          "dimension_key": "medication_code"
+          "dimension_key": null
         },
         {
           "dimension": "dim_medication_order_profile",
           "source_column": "order_status",
-          "dimension_key": "order_status"
+          "dimension_key": null
         }
       ],
       "date_columns": [
@@ -227,26 +221,10 @@
         "start_date",
         "end_date"
       ],
-      "description": "Medication order fact with ordered quantity, refills and estimated cost; dose is a per-administration strength and is treated as non-additive."
+      "description": "Medication order fact with ordered quantity, refills and estimated cost. dose is a per-administration strength and is non-additive. The fact joins to dim_date in the order, therapy start and therapy end roles."
     }
   ],
   "dimensions": [
-    {
-      "name": "dim_date",
-      "source_table": null,
-      "natural_key": "date_day",
-      "surrogate_key": "date_key",
-      "columns": [
-        "date_day",
-        "year",
-        "quarter",
-        "month",
-        "month_name",
-        "day_of_month",
-        "day_of_week"
-      ],
-      "description": "Generated calendar dimension, role-played by every business date column in the facts (claim, service, paid, encounter, specimen collected, result, order, start and end dates)."
-    },
     {
       "name": "dim_patient",
       "source_table": "patients",
@@ -273,7 +251,7 @@
         "risk_score",
         "chronic_condition_count"
       ],
-      "description": "Patient demographics, attribution (primary_provider_id), coverage reference (insurance_plan_id) and risk attributes from patients."
+      "description": "Patient demographics and enrollment attributes. risk_score and chronic_condition_count are patient-level descriptive attributes and are not fact measures."
     },
     {
       "name": "dim_provider",
@@ -293,7 +271,7 @@
         "credential_level",
         "accepting_new_patients"
       ],
-      "description": "Clinician dimension from providers; role-played as rendering provider (claims, encounters) and ordering provider (lab_results, medication_orders)."
+      "description": "Rendering and ordering providers. The dimension is used directly by claims and encounters, and in an ordering role by lab_results and medication_orders."
     },
     {
       "name": "dim_department",
@@ -312,7 +290,7 @@
         "opened_date",
         "active"
       ],
-      "description": "Organizational and physical location attributes of clinical departments."
+      "description": "Clinical departments with service line, location and cost center attributes."
     },
     {
       "name": "dim_diagnosis",
@@ -330,7 +308,7 @@
         "effective_date",
         "retired_date"
       ],
-      "description": "ICD-10 diagnosis reference with grouping, CCS category and chronic / risk-adjustment flags; joined from encounters.primary_diagnosis_code."
+      "description": "ICD-10 diagnosis reference, referenced from encounters.primary_diagnosis_code."
     },
     {
       "name": "dim_procedure",
@@ -348,61 +326,7 @@
         "effective_date",
         "retired_date"
       ],
-      "description": "CPT procedure reference; joined from encounters.primary_procedure_code and lab_results.procedure_code."
-    },
-    {
-      "name": "dim_encounter",
-      "source_table": "encounters",
-      "natural_key": "encounter_id",
-      "surrogate_key": "encounter_key",
-      "columns": [
-        "encounter_id",
-        "encounter_type",
-        "visit_reason",
-        "appointment_status",
-        "admit_source",
-        "discharge_disposition",
-        "check_in_time",
-        "check_out_time",
-        "no_show_flag",
-        "telehealth_flag"
-      ],
-      "description": "Descriptive encounter context only (type, reason, source, disposition, times, flags) so claims, lab results and medication orders can be sliced by visit characteristics. Measures and foreign keys stay in fct_encounter."
-    },
-    {
-      "name": "dim_payer",
-      "source_table": "claims",
-      "natural_key": "payer_name",
-      "surrogate_key": "payer_key",
-      "columns": [
-        "payer_name",
-        "plan_type"
-      ],
-      "description": "Derived payer dimension built from the repeating payer_name and plan_type values in claims, since no payer table exists."
-    },
-    {
-      "name": "dim_claim_status",
-      "source_table": "claims",
-      "natural_key": null,
-      "surrogate_key": "claim_status_key",
-      "columns": [
-        "claim_status",
-        "denial_reason"
-      ],
-      "description": "Junk dimension grouping the low-cardinality claim_status and denial_reason values from claims."
-    },
-    {
-      "name": "dim_lab_test",
-      "source_table": "lab_results",
-      "natural_key": "loinc_code",
-      "surrogate_key": "lab_test_key",
-      "columns": [
-        "loinc_code",
-        "lab_test_name",
-        "result_unit",
-        "performing_lab"
-      ],
-      "description": "Derived lab test dimension keyed by LOINC code, with the test name and unit that repeat inside lab_results."
+      "description": "CPT procedure reference, referenced from encounters.primary_procedure_code and lab_results.procedure_code."
     },
     {
       "name": "dim_medication",
@@ -414,7 +338,56 @@
         "medication_name",
         "therapeutic_class"
       ],
-      "description": "Derived medication dimension: medication_code, medication_name and therapeutic_class repeat across medication_orders and no medication master table exists."
+      "description": "Derived medication dimension. It takes the code, name and therapeutic class that repeat inside medication_orders, because no medication master table exists."
+    },
+    {
+      "name": "dim_lab_test",
+      "source_table": "lab_results",
+      "natural_key": "loinc_code",
+      "surrogate_key": "lab_test_key",
+      "columns": [
+        "loinc_code",
+        "lab_test_name",
+        "result_unit"
+      ],
+      "description": "Derived lab test dimension. It takes the LOINC code, test name and result unit that repeat inside lab_results."
+    },
+    {
+      "name": "dim_payer",
+      "source_table": "claims",
+      "natural_key": "payer_name",
+      "surrogate_key": "payer_key",
+      "columns": [
+        "payer_name",
+        "plan_type"
+      ],
+      "description": "Derived payer dimension built from claims.payer_name and claims.plan_type. Profiling shows 3 payers and 3 plan types, which suggests a one-to-one mapping."
+    },
+    {
+      "name": "dim_claim_status",
+      "source_table": "claims",
+      "natural_key": null,
+      "surrogate_key": "claim_status_key",
+      "columns": [
+        "claim_status",
+        "denial_reason"
+      ],
+      "description": "Junk dimension that combines the claim adjudication status with the denial reason. denial_reason is populated for only 10% of claims."
+    },
+    {
+      "name": "dim_encounter_profile",
+      "source_table": "encounters",
+      "natural_key": null,
+      "surrogate_key": "encounter_profile_key",
+      "columns": [
+        "encounter_type",
+        "admit_source",
+        "appointment_status",
+        "discharge_disposition",
+        "no_show_flag",
+        "telehealth_flag"
+      ],
+      "description": "Junk dimension that groups low-cardinality encounter type, source, status, disposition and flag columns from encounters."
     },
     {
       "name": "dim_medication_order_profile",
@@ -428,27 +401,27 @@
         "dose_unit",
         "pharmacy_name"
       ],
-      "description": "Junk dimension combining low-cardinality order attributes (status, route, frequency, dose unit, dispensing pharmacy) from medication_orders."
+      "description": "Junk dimension that groups low-cardinality medication order attributes: status, route, frequency, dose unit and dispensing pharmacy."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "claims.claim_id is the claim grain; claim_number is a 1:1 business identifier and is kept as a degenerate dimension.",
-    "lab_results.ordering_provider_id and medication_orders.ordering_provider_id reference providers.provider_id. Profiling did not detect this relationship, but values follow the PRxxx pattern.",
-    "encounters.primary_procedure_code and lab_results.procedure_code (BIGINT) join to procedures.procedure_code. The lab code 83036 is assumed to be present in procedures (Hemoglobin A1c).",
-    "diagnoses.diagnosis_code and procedures.procedure_code are treated as unique natural keys within their single code_system (ICD10 and CPT respectively).",
-    "medication_orders.med_order_id is assumed unique per row (5 distinct values in 5 rows), even though it was not flagged as a candidate key.",
-    "dose is a per-administration strength, so it is non-additive; reference_low and reference_high are range bounds and are non-additive, unlike the fallback.",
-    "paid_date is null when a claim is unpaid; the date role should map to an 'unknown' dim_date member.",
-    "Audit-style or attribute dates (patients.birth_date, enrollment_date, providers.hire_date, departments.opened_date, effective_date) are kept as dimension attributes, not fact date roles.",
-    "Encounter-level amounts in fct_encounter and claim-level amounts in fct_claim overlap in meaning and must not be summed together across facts."
+    "lab_results.ordering_provider_id and medication_orders.ordering_provider_id reference providers.provider_id. The profiler did not detect this relationship, but the column naming and sample values (PR002, PR003) strongly suggest it.",
+    "encounters.primary_diagnosis_code references diagnoses.diagnosis_code. encounters.primary_procedure_code and lab_results.procedure_code reference procedures.procedure_code. Both procedure columns are BIGINT, so the types are compatible.",
+    "diagnosis_code and procedure_code are unique in their reference tables even though they are not flagged as candidate keys. The distinct counts equal the row counts (6 and 5), and code_system has a single value in each table.",
+    "med_order_id is treated as the grain key for medication_orders. Its distinct count (5) equals the row count, even though it is not flagged as a candidate key.",
+    "encounter_id is kept as a degenerate dimension on claims, lab_results and medication_orders instead of building a dim_encounter. This avoids copying encounter measures into a dimension; analysis across processes is done by drilling across to fct_encounter.",
+    "Each payer_name maps to exactly one plan_type. If this does not hold, dim_payer must be rekeyed on the combination of payer_name and plan_type.",
+    "The claim measures and encounter charge measures overlap in meaning, for example paid_amount vs payer_paid_amount and patient_amount vs patient_responsibility. They should not be summed together across the two facts.",
+    "Reference range values (reference_low, reference_high) and result_value are only comparable within the same loinc_code and result_unit.",
+    "Audit-style or attribute dates are kept as dimension attributes, not fact date roles. Examples are departments.opened_date, providers.hire_date, patients.enrollment_date and the effective dates on diagnoses and procedures."
   ],
   "unresolved_questions": [
-    "Is plan_type functionally dependent on payer_name in claims? If a payer offers several plan types, dim_payer should be keyed on (payer_name, plan_type) or linked to patients.insurance_plan_id.",
-    "Does patients.insurance_plan_id correspond to payer_name/plan_type in claims? No plan reference table exists to confirm this.",
-    "Are reference_low/reference_high fixed per LOINC test (then move them to dim_lab_test) or patient-specific (keep them in the fact)?",
-    "Do claims represent one claim per encounter? The current sample shows a 1:1 relationship, but multiple claims per encounter (resubmissions) would affect reconciliation with fct_encounter.",
-    "Is refills the number of authorized refills (additive across orders) or a remaining count that changes over time (semi-additive)?"
+    "Is claims at header level only? claim_line_count reaches 2, so a claim-line fact may be needed if line-level detail exists upstream.",
+    "How does patients.insurance_plan_id (PLAN1–PLAN3) relate to claims.payer_name and plan_type? No plan master table exists to confirm the mapping.",
+    "Some sampled lab rows appear to have result_date earlier than specimen_collected_date. Is this a data quality issue or a different date semantic?",
+    "Should refills be treated as additive (total authorized refills) or as a non-additive order attribute?",
+    "Should claims.department_id and provider_id always match the linked encounter's values, or can billing attribution differ from clinical attribution?"
   ],
   "confidence": 0.826,
   "confidence_breakdown": {
@@ -458,12 +431,12 @@
     "reference_consistency": 1.0,
     "ambiguity_control": 0.2
   },
-  "rationale": "Four event tables become facts: claims (fct_claim), encounters (fct_encounter), lab_results (fct_lab_result) and medication_orders (fct_medication_order). Each has a clear transactional key and business dates. patients, providers, departments, diagnoses and procedures are conformed reference dimensions. Unlike the fallback, dim_diagnosis and dim_procedure use diagnosis_code and procedure_code as natural keys, and they are now actually referenced from fct_encounter (primary_diagnosis_code, primary_procedure_code) and fct_lab_result (procedure_code) rather than left as degenerate codes. dim_provider is role-played through ordering_provider_id in labs and medication orders. dim_encounter is kept so claims, labs and meds can be sliced by visit context, but it is trimmed to descriptive attributes (encounter_type, visit_reason, admit_source, telehealth_flag, etc.); the fallback's measures such as total_charge and payer_paid_amount are left out of the dimension and stay in fct_encounter. The following dimensions are derived because no master table exists: dim_payer from claims.payer_name/plan_type, dim_lab_test from lab_results.loinc_code/lab_test_name/result_unit, and dim_medication from medication_orders.medication_code/medication_name/therapeutic_class. Junk dimensions group low-cardinality codes: dim_claim_status (claim_status, denial_reason) and dim_medication_order_profile (order_status, route, frequency, dose_unit, pharmacy_name). Additivity was corrected from the fallback: result_value, reference_low, reference_high and dose are non-additive, while monetary amounts, quantities and minutes are additive. All business dates (claim_date, service_date, paid_date, encounter_date, specimen_collected_date, result_date, order_date, start_date, end_date) are date roles to dim_date, which is not listed as a fact dimension.",
+  "rationale": "Four event tables become facts: claims (adjudication amounts), encounters (visits), lab_results (test results) and medication_orders (prescriptions). Each fact has one row per its natural ID. patients, providers, departments, diagnoses and procedures become conformed dimensions keyed on patient_id, provider_id, department_id, diagnosis_code and procedure_code. The fallback dim_diagnosis and dim_procedure had null natural keys; this plan assigns them diagnosis_code and procedure_code. The fallback dim_encounter copied encounter measures (total_charge, payer_paid_amount) into a dimension. Instead, encounters is modeled only as fct_encounter, and encounter_id is a degenerate dimension on the other facts. Missing dimensions are derived from columns inside the fact tables: dim_medication from medication_code, medication_name and therapeutic_class; dim_lab_test from loinc_code, lab_test_name and result_unit; dim_payer from payer_name and plan_type. Junk dimensions group low-cardinality status and flag columns: claim_status with denial_reason, the encounter type and flag columns, and the medication order route, frequency and status columns. The fallback left encounters.primary_diagnosis_code, encounters.primary_procedure_code, lab_results.procedure_code and the ordering_provider_id columns as degenerate dimensions or unlinked; this plan links them to their dimensions. Measure additivity is corrected: result_value, reference_low, reference_high and dose are non-additive. All business dates are listed as dim_date roles: claim_date, service_date, paid_date, encounter_date, specimen_collected_date, result_date, order_date, start_date and end_date. Master-data dates stay as dimension attributes.",
   "generation_method": "ai",
   "ai_provider": "Claude (assinatura, Claude Code CLI isolado)",
   "ai_model": "claude-opus-5-5",
-  "ai_response_id": "3ca379e0-5b4a-4231-b30e-f6b23e05435c",
-  "ai_prompt_tokens": 18889,
-  "ai_completion_tokens": 8110,
+  "ai_response_id": "cae4f800-0f87-4384-8dba-24a8619763a2",
+  "ai_prompt_tokens": 19215,
+  "ai_completion_tokens": 6691,
   "ai_error": null
 }

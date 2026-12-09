@@ -1,0 +1,227 @@
+{
+  "facts": [
+    {
+      "name": "fct_orders",
+      "source_table": "olist_orders_dataset",
+      "grain": "One row per order.",
+      "measures": [],
+      "measure_additivity": {},
+      "degenerate_dimensions": [
+        "order_status"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "order_purchase_timestamp",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "order_purchase_timestamp",
+        "order_approved_at",
+        "order_delivered_carrier_date",
+        "order_delivered_customer_date",
+        "order_estimated_delivery_date"
+      ],
+      "description": "Core order fact table capturing order lifecycle events. Each row represents a single order placed by a customer. Contains no additive measures; order status is a degenerate dimension. Date columns track key milestones from purchase to delivery."
+    },
+    {
+      "name": "fct_order_items",
+      "source_table": "olist_order_items_dataset",
+      "grain": "One row per item within an order.",
+      "measures": [
+        "price",
+        "freight_value"
+      ],
+      "measure_additivity": {
+        "price": "additive",
+        "freight_value": "additive"
+      },
+      "degenerate_dimensions": [
+        "order_item_id"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_seller",
+          "source_column": "seller_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "shipping_limit_date",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "shipping_limit_date"
+      ],
+      "description": "Line-item fact table for order items. Each row corresponds to a product sold by a seller within an order. Price and freight_value are additive across items. The shipping_limit_date is the deadline for the seller to dispatch the item."
+    },
+    {
+      "name": "fct_order_payments",
+      "source_table": "olist_order_payments_dataset",
+      "grain": "One row per payment installment per order.",
+      "measures": [
+        "payment_sequential",
+        "payment_installments",
+        "payment_value"
+      ],
+      "measure_additivity": {
+        "payment_sequential": "non_additive",
+        "payment_installments": "non_additive",
+        "payment_value": "additive"
+      },
+      "degenerate_dimensions": [
+        "payment_type"
+      ],
+      "dimensions": [],
+      "date_columns": [],
+      "description": "Payment fact table capturing installment-level payment details for each order. payment_value is additive across installments; payment_sequential and payment_installments are metadata. payment_type is a degenerate dimension."
+    },
+    {
+      "name": "fct_order_reviews",
+      "source_table": "olist_order_reviews_dataset",
+      "grain": "One row per review per order.",
+      "measures": [
+        "review_score"
+      ],
+      "measure_additivity": {
+        "review_score": "non_additive"
+      },
+      "degenerate_dimensions": [
+        "review_comment_title",
+        "review_comment_message"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_date",
+          "source_column": "review_creation_date",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "review_creation_date",
+        "review_answer_timestamp"
+      ],
+      "description": "Review fact table capturing customer feedback on orders. review_score is a non-additive rating (1-5). Review comment title and message are degenerate dimensions. Dates track when the review was created and when the seller responded."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "olist_customers_dataset",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_id",
+        "customer_unique_id",
+        "customer_zip_code_prefix",
+        "customer_city",
+        "customer_state"
+      ],
+      "description": "Customer dimension containing demographic and geographic attributes. customer_id is the natural key used in orders; customer_unique_id identifies a unique customer across multiple orders. Geographic attributes are based on the customer's zip code prefix."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "olist_products_dataset",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "product_id",
+        "product_category_name",
+        "product_name_lenght",
+        "product_description_lenght",
+        "product_photos_qty",
+        "product_weight_g",
+        "product_length_cm",
+        "product_height_cm",
+        "product_width_cm"
+      ],
+      "description": "Product dimension with physical attributes and category. product_id is the natural key. product_category_name can be joined to product_category_name_translation for English names. Nulls in category and dimensions are preserved as-is."
+    },
+    {
+      "name": "dim_seller",
+      "source_table": "olist_sellers_dataset",
+      "natural_key": "seller_id",
+      "surrogate_key": "seller_key",
+      "columns": [
+        "seller_id",
+        "seller_zip_code_prefix",
+        "seller_city",
+        "seller_state"
+      ],
+      "description": "Seller dimension with geographic attributes. seller_id is the natural key. Geographic data is based on the seller's zip code prefix."
+    },
+    {
+      "name": "dim_geolocation",
+      "source_table": "olist_geolocation_dataset",
+      "natural_key": "geolocation_zip_code_prefix",
+      "surrogate_key": "geolocation_key",
+      "columns": [
+        "geolocation_zip_code_prefix",
+        "geolocation_lat",
+        "geolocation_lng",
+        "geolocation_city",
+        "geolocation_state"
+      ],
+      "description": "Geolocation dimension mapping zip code prefixes to latitude/longitude coordinates and city/state. Note: multiple rows may exist per zip code prefix (different coordinates); this dimension uses the first occurrence per prefix as a representative location. Not directly joined to facts; intended for analytical enrichment."
+    },
+    {
+      "name": "dim_product_category",
+      "source_table": "product_category_name_translation",
+      "natural_key": "product_category_name",
+      "surrogate_key": "product_category_key",
+      "columns": [
+        "product_category_name",
+        "product_category_name_english"
+      ],
+      "description": "Product category translation dimension mapping Portuguese category names to English. Intended to be joined to dim_product via product_category_name."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The olist_orders_dataset.customer_id is a foreign key to olist_customers_dataset.customer_id.",
+    "The olist_order_items_dataset.order_id is a foreign key to olist_orders_dataset.order_id.",
+    "The olist_order_items_dataset.product_id is a foreign key to olist_products_dataset.product_id.",
+    "The olist_order_items_dataset.seller_id is a foreign key to olist_sellers_dataset.seller_id.",
+    "The olist_order_payments_dataset.order_id is a foreign key to olist_orders_dataset.order_id.",
+    "The olist_order_reviews_dataset.order_id is a foreign key to olist_orders_dataset.order_id.",
+    "The olist_products_dataset.product_category_name is a foreign key to product_category_name_translation.product_category_name.",
+    "The olist_customers_dataset.customer_zip_code_prefix and olist_sellers_dataset.seller_zip_code_prefix can be joined to olist_geolocation_dataset.geolocation_zip_code_prefix for geographic enrichment, but multiple coordinates per prefix exist; a representative (e.g., first) coordinate is used.",
+    "The dim_date dimension is generated from date columns in fact tables (e.g., order_purchase_timestamp) and includes standard calendar attributes.",
+    "All fact tables are modeled as transaction facts at their natural grain; no cumulative or periodic snapshots are defined.",
+    "Measures are additive unless stated otherwise; review_score is non-additive as it is a rating."
+  ],
+  "unresolved_questions": [
+    "Should the dim_geolocation dimension be resolved to a single coordinate per zip code prefix via aggregation (e.g., average lat/lng) or kept as multiple rows? The current plan uses first occurrence, but this may not be accurate for all use cases.",
+    "Are there any orders with multiple payment types (e.g., split payments) that require a bridge table or a different grain for fct_order_payments? The current grain assumes one row per installment per order, but payment_sequential may indicate multiple payment methods per order.",
+    "Should the fct_order_reviews fact table include a dimension for the order (dim_order) to allow filtering by order attributes? Currently, it only has a date dimension; order_id is not modeled as a dimension but could be added as a degenerate dimension or via a bridge.",
+    "Are there any known relationships between olist_geolocation_dataset and other tables beyond zip code prefix? The dataset profile shows no explicit relationships, so joins are conservative."
+  ],
+  "confidence": 0.739,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.25,
+    "source_coverage": 1.0,
+    "fact_definition_quality": 0.92,
+    "reference_consistency": 0.954,
+    "ambiguity_control": 0.2
+  },
+  "rationale": "The Kimball dimensional model is designed around the core business process of e-commerce order fulfillment. The central fact table is fct_orders, which captures order lifecycle events. Supporting fact tables (fct_order_items, fct_order_payments, fct_order_reviews) capture line-item, payment, and review details at their natural grains. Dimensions include dim_customer (from olist_customers_dataset), dim_product (from olist_products_dataset), dim_seller (from olist_sellers_dataset), dim_geolocation (from olist_geolocation_dataset), and dim_product_category (from product_category_name_translation). A date dimension is included for temporal analysis. The model assumes foreign key relationships based on column naming conventions (e.g., order_id, customer_id, product_id, seller_id) and profiling statistics (e.g., distinct counts align). The grain of each fact table is explicitly stated to avoid ambiguity. Measures are classified as additive, non-additive, or semi-additive based on their semantics (e.g., price is additive across items, review_score is non-additive). Degenerate dimensions (e.g., order_status, payment_type) are kept in fact tables to avoid creating unnecessary dimension tables. The rationale for each decision is grounded in the source data profile and typical e-commerce analytics use cases.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796758443-3Hu0y6yT5LD644aO2JtU",
+  "ai_prompt_tokens": 6462,
+  "ai_completion_tokens": 2205,
+  "ai_error": null
+}

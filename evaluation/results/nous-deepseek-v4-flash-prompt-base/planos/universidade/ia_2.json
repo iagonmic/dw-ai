@@ -3,7 +3,7 @@
     {
       "name": "fct_enrollment",
       "source_table": "enrollments",
-      "grain": "One row per enrollment record.",
+      "grain": "One row per enrollment record, representing a student's enrollment in a specific course component section for a given term.",
       "measures": [
         "final_grade",
         "attendance_percentage",
@@ -25,24 +25,34 @@
         {
           "dimension": "dim_student",
           "source_column": "student_id",
-          "dimension_key": "student_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_course_component",
           "source_column": "course_component_id",
-          "dimension_key": "course_component_key"
+          "dimension_key": null
         },
         {
           "dimension": "dim_instructor",
           "source_column": "instructor_id",
-          "dimension_key": "instructor_key"
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "enrollment_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "completion_date",
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "enrollment_date",
         "completion_date"
       ],
-      "description": "Fact table capturing student enrollments in course components, including grades, attendance, and hours attempted."
+      "description": "Fact table capturing each student's enrollment in a course component. Measures include final grade, attendance percentage, and hours attempted. Degenerate dimensions capture enrollment status, class section, campus, delivery mode, and absence failure flag. Dates are enrollment and completion dates."
     }
   ],
   "dimensions": [
@@ -75,7 +85,7 @@
         "home_state",
         "origin_country"
       ],
-      "description": "Dimension table for students, containing demographic and academic attributes."
+      "description": "Dimension table for students, sourced from the students table. Contains demographic, academic program, and status attributes. Natural key is student_id."
     },
     {
       "name": "dim_course_component",
@@ -104,7 +114,7 @@
         "exclude_from_evaluation",
         "active"
       ],
-      "description": "Dimension table for course components, detailing course structure and credits."
+      "description": "Dimension table for course components, sourced from the course_components table. Contains details about the component such as hours, credits, department, center, and status flags. Natural key is course_component_id."
     },
     {
       "name": "dim_instructor",
@@ -127,7 +137,7 @@
         "workload",
         "email"
       ],
-      "description": "Dimension table for instructors, including employment and demographic details."
+      "description": "Dimension table for instructors, sourced from the instructors table. Contains personal, employment, and departmental attributes. Natural key is instructor_id."
     },
     {
       "name": "dim_date",
@@ -143,38 +153,38 @@
         "day_of_month",
         "day_of_week"
       ],
-      "description": "Calendar dimension for date-based analysis."
+      "description": "Calendar dimension generated to support date-based analysis. Includes standard date attributes. Used for enrollment_date and completion_date in the fact table."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "The grain of the fact table is one row per enrollment record.",
-    "Measures final_grade and attendance_percentage are non-additive; hours_attempted is additive.",
-    "Degenerate dimensions (enrollment_status, class_section, campus, delivery_mode, failed_for_absence) are stored directly in the fact table due to low cardinality and simplicity.",
-    "All dimensions are modeled as Type 1 (current values) for simplicity; no slowly changing dimension handling is applied.",
-    "The date dimension is generated to support enrollment_date and completion_date.",
-    "The program_courses table is not directly modeled because it introduces a many-to-many relationship with course_components that does not align with the enrollment grain; it can be incorporated via a separate bridge table or fact if needed."
+    "The enrollment fact grain is one row per enrollment record; no further granularity (e.g., multiple sections per enrollment) is assumed.",
+    "The dim_student dimension includes attributes like completed_hours, pending_hours, and gpa which may be slowly changing; we assume they are current snapshot values as of the source extract.",
+    "The dim_course_component dimension includes attributes like total_hours and max_enrollments that are static for the component.",
+    "The dim_instructor dimension includes termination_year which is mostly null; we assume null means currently employed.",
+    "The dim_date dimension is generated from the date columns in the fact table; no separate source table exists.",
+    "All relationships identified in the dataset profile are assumed to be foreign-key relationships with referential integrity.",
+    "The program_courses table is not directly used in the fact table because it describes program-level course structure, not individual enrollments. It could be used for a separate fact or as a bridge, but is omitted here to keep the model focused on enrollment transactions."
   ],
   "unresolved_questions": [
-    "Should program_courses be modeled as a separate fact or bridge table to capture program-course assignments?",
-    "Are there any slowly changing dimensions that require Type 2 handling (e.g., student attributes like marital_status or gpa)?",
-    "Should additional additive measures like enrollment count be included in the fact table?",
-    "Is the completion_date column reliable given its 40% null rate? Should it be treated as a degenerate dimension or handled differently?"
+    "Should the program_courses table be modeled as a separate dimension or fact (e.g., dim_program_course or fct_program_course_offering)? The current model excludes it, but it may be needed for program-level analysis.",
+    "Are there any slowly changing dimension (SCD) requirements for dim_student (e.g., student_status, gpa) or dim_instructor (e.g., employment_status)? The current model assumes type 1 (overwrite) for simplicity.",
+    "Is the enrollment fact grain truly one row per enrollment, or could there be multiple rows per student per component per term (e.g., retakes)? The sample data shows unique enrollment_id values, but this should be confirmed."
   ],
-  "confidence": 0.81,
+  "confidence": 0.819,
   "confidence_breakdown": {
     "relationship_evidence": 0.55,
     "source_coverage": 0.8,
     "fact_definition_quality": 1.0,
     "reference_consistency": 1.0,
-    "ambiguity_control": 0.4
+    "ambiguity_control": 0.49
   },
-  "rationale": "The dimensional model is centered on the enrollments table, which captures the core business process of student enrollment in course components. The fact table fct_enrollment uses the natural grain of one row per enrollment and includes measures (final_grade, attendance_percentage, hours_attempted) that support analysis of student performance and engagement. Foreign key relationships from enrollments to students, course_components, and instructors are used to define the dimensions dim_student, dim_course_component, and dim_instructor, each sourced directly from their respective source tables. Date columns enrollment_date and completion_date are supported by a generated dim_date calendar dimension. Low-cardinality attributes such as enrollment_status, class_section, campus, delivery_mode, and failed_for_absence are kept as degenerate dimensions in the fact table to avoid unnecessary joins. The program_courses table is excluded from the core model because its many-to-many relationship with course_components (via course_component_id) does not align with the enrollment grain; it could be modeled separately as a fact or bridge table if program-level analysis is required. All dimension attributes are included as-is from the source tables, preserving column names exactly. Assumptions about grain, additivity, and dimension handling are explicitly stated, and unresolved questions highlight areas for further investigation.",
+  "rationale": "The model is centered on the enrollment fact table (fct_enrollment) because it captures the core transactional event: a student enrolling in a course component. The grain is one row per enrollment record from the enrollments table. Measures are final_grade, attendance_percentage, and hours_attempted; final_grade and attendance_percentage are non-additive (averages, not sums), while hours_attempted is additive. Degenerate dimensions (enrollment_status, class_section, campus, delivery_mode, failed_for_absence) are kept in the fact table as they are transaction-specific and not reusable. Dimensions are built from the students, course_components, and instructors tables, each using their natural key (student_id, course_component_id, instructor_id) as the foreign key in the fact table. A date dimension is included to support time-based analysis on enrollment_date and completion_date. The program_courses table is excluded from this model because it describes program-level course structure (e.g., which components belong to which program/module) rather than individual enrollment transactions; it could be modeled separately if needed. Assumptions are conservative: we assume referential integrity, static dimension attributes, and a simple grain. Unresolved questions highlight potential extensions for program analysis and SCD handling.",
   "generation_method": "ai",
   "ai_provider": "Nous Portal",
   "ai_model": "deepseek/deepseek-v4-flash",
-  "ai_response_id": "gen-1796690665-irPokbOnej7TgowtZ22z",
-  "ai_prompt_tokens": 8620,
-  "ai_completion_tokens": 4887,
+  "ai_response_id": "gen-1796738234-ZToxfJq4i60O7giX4i2P",
+  "ai_prompt_tokens": 8806,
+  "ai_completion_tokens": 1729,
   "ai_error": null
 }

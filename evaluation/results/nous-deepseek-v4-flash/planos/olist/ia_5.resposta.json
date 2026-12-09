@@ -1,0 +1,10 @@
+{
+  "provider": "Nous Portal",
+  "model": "deepseek/deepseek-v4-flash",
+  "response_id": "gen-1796736923-WtG0wdLUsdog2WyHajpa",
+  "prompt_tokens": 6786,
+  "completion_tokens": 131072,
+  "temperature": 0.1,
+  "kimball_guidance": true,
+  "content": "{}"
+}

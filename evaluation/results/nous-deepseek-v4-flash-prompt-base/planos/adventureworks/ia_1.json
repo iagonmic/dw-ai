@@ -1,0 +1,327 @@
+{
+  "facts": [
+    {
+      "name": "fct_sales_order_detail",
+      "source_table": "sales_order_detail",
+      "grain": "One row per line item on a sales order.",
+      "measures": [
+        "order_qty",
+        "unit_price",
+        "unit_price_discount",
+        "line_total"
+      ],
+      "measure_additivity": {
+        "order_qty": "additive",
+        "unit_price": "non_additive",
+        "unit_price_discount": "non_additive",
+        "line_total": "additive"
+      },
+      "degenerate_dimensions": [
+        "carrier_tracking_number"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_product",
+          "source_column": "product_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_special_offer",
+          "source_column": "special_offer_id",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "modified_date"
+      ],
+      "description": "Transaction fact table at the sales order line item grain. Measures include quantity, prices, and line total. Dimensions provide context for product and special offer. Join to fct_sales_order_header on sales_order_id for header-level context."
+    },
+    {
+      "name": "fct_sales_order_header",
+      "source_table": "sales_order_header",
+      "grain": "One row per sales order.",
+      "measures": [
+        "sub_total",
+        "tax_amt",
+        "freight",
+        "total_due"
+      ],
+      "measure_additivity": {
+        "sub_total": "additive",
+        "tax_amt": "additive",
+        "freight": "additive",
+        "total_due": "additive"
+      },
+      "degenerate_dimensions": [
+        "revision_number",
+        "sales_order_number",
+        "purchase_order_number",
+        "account_number",
+        "credit_card_approval_code",
+        "online_order_flag",
+        "status",
+        "bill_to_address_id",
+        "ship_to_address_id",
+        "credit_card_id",
+        "currency_rate_id",
+        "average_rate",
+        "end_of_day_rate"
+      ],
+      "dimensions": [
+        {
+          "dimension": "dim_customer",
+          "source_column": "customer_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_sales_person",
+          "source_column": "sales_person_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_territory",
+          "source_column": "territory_id",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "order_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "due_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_date",
+          "source_column": "ship_date",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "order_date",
+        "due_date",
+        "ship_date",
+        "modified_date"
+      ],
+      "description": "Fact table at the sales order header grain. Contains order-level monetary measures and dimensions for customer, sales person, territory, and dates. Join to fct_sales_order_detail on sales_order_id for line item analysis."
+    },
+    {
+      "name": "fct_currency_rate",
+      "source_table": "currency_rate",
+      "grain": "One row per currency rate per day.",
+      "measures": [
+        "average_rate",
+        "end_of_day_rate"
+      ],
+      "measure_additivity": {
+        "average_rate": "non_additive",
+        "end_of_day_rate": "non_additive"
+      },
+      "degenerate_dimensions": [],
+      "dimensions": [
+        {
+          "dimension": "dim_date",
+          "source_column": "currency_rate_date",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_currency",
+          "source_column": "from_currency_code",
+          "dimension_key": null
+        },
+        {
+          "dimension": "dim_currency",
+          "source_column": "to_currency_code",
+          "dimension_key": null
+        }
+      ],
+      "date_columns": [
+        "currency_rate_date",
+        "modified_date"
+      ],
+      "description": "Fact table for daily currency exchange rates. Allows analysis of rate trends over time. Rates are brought into sales fact tables as degenerate measures for performance."
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "dim_customer",
+      "source_table": "customer",
+      "natural_key": "customer_id",
+      "surrogate_key": "customer_key",
+      "columns": [
+        "customer_id",
+        "person_id",
+        "store_id",
+        "territory_id",
+        "account_number",
+        "rowguid"
+      ],
+      "description": "Customer dimension. Represents either a person or a store based on the null status of person_id and store_id."
+    },
+    {
+      "name": "dim_person",
+      "source_table": "person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "person_key",
+      "columns": [
+        "business_entity_id",
+        "person_type",
+        "name_style",
+        "title",
+        "first_name",
+        "middle_name",
+        "last_name",
+        "suffix",
+        "email_promotion",
+        "rowguid"
+      ],
+      "description": "Person dimension containing individual customer or employee demographic data."
+    },
+    {
+      "name": "dim_store",
+      "source_table": "store",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "store_key",
+      "columns": [
+        "business_entity_id",
+        "name",
+        "sales_person_id",
+        "rowguid"
+      ],
+      "description": "Store dimension for reseller customers."
+    },
+    {
+      "name": "dim_product",
+      "source_table": "product",
+      "natural_key": "product_id",
+      "surrogate_key": "product_key",
+      "columns": [
+        "product_id",
+        "name",
+        "product_number",
+        "make_flag",
+        "finished_goods_flag",
+        "color",
+        "safety_stock_level",
+        "reorder_point",
+        "standard_cost",
+        "list_price",
+        "size",
+        "size_unit_measure_code",
+        "weight_unit_measure_code",
+        "weight",
+        "days_to_manufacture",
+        "product_line",
+        "class",
+        "style",
+        "product_subcategory_id",
+        "product_model_id",
+        "sell_start_date",
+        "sell_end_date",
+        "discontinued_date",
+        "rowguid",
+        "product_subcategory_name",
+        "product_category_name"
+      ],
+      "description": "Product dimension. Flattened to include subcategory and category names for improved query performance."
+    },
+    {
+      "name": "dim_special_offer",
+      "source_table": "special_offer",
+      "natural_key": "special_offer_id",
+      "surrogate_key": "special_offer_key",
+      "columns": [
+        "special_offer_id",
+        "description",
+        "discount_pct",
+        "type",
+        "category",
+        "min_qty",
+        "max_qty",
+        "rowguid"
+      ],
+      "description": "Special offer dimension describing discount and promotion details."
+    },
+    {
+      "name": "dim_sales_person",
+      "source_table": "sales_person",
+      "natural_key": "business_entity_id",
+      "surrogate_key": "sales_person_key",
+      "columns": [
+        "business_entity_id",
+        "territory_id",
+        "sales_quota",
+        "bonus",
+        "commission_pct",
+        "sales_ytd",
+        "sales_last_year",
+        "rowguid"
+      ],
+      "description": "Sales person dimension. Correctly classified as a dimension, not a fact table."
+    },
+    {
+      "name": "dim_territory",
+      "source_table": "sales_territory",
+      "natural_key": "territory_id",
+      "surrogate_key": "territory_key",
+      "columns": [
+        "territory_id",
+        "name",
+        "country_region_code",
+        "territory_group",
+        "sales_ytd",
+        "sales_last_year",
+        "cost_ytd",
+        "cost_last_year",
+        "rowguid"
+      ],
+      "description": "Sales territory dimension. Correctly classified as a dimension, not a fact table."
+    },
+    {
+      "name": "dim_currency",
+      "source_table": "currency",
+      "natural_key": "currency_code",
+      "surrogate_key": "currency_key",
+      "columns": [
+        "currency_code",
+        "name"
+      ],
+      "description": "Currency dimension used for both source and target currencies in exchange rates."
+    }
+  ],
+  "date_dimension": true,
+  "assumptions": [
+    "The core business process is sales orders. The model is designed around this process.",
+    "The customer table represents a supertype, with person_id and store_id acting as subtype foreign keys.",
+    "The currency_rate table is a fact table (daily snapshot), not a dimension. Rate values are brought into sales facts as degenerate measures to avoid fact-to-fact joins.",
+    "The sales_person and sales_territory tables are dimensions describing salespeople and regions, not fact tables.",
+    "Address and ship method tables are not available in the source profile, so their IDs are treated as degenerate dimensions.",
+    "Product subcategory and category are flattened into the product dimension for query performance, a standard Kimball practice.",
+    "The status column in sales_order_header contains only one value (5) in the sample, but it is treated as a degenerate dimension for future variability."
+  ],
+  "unresolved_questions": [
+    "Should the product subcategory and category be maintained as separate outrigger dimensions instead of being flattened? Flattening was chosen for performance, but it introduces redundancy.",
+    "Is the currency_rate_id in sales_order_header a direct foreign key to the currency_rate table, or is it a business key? It is treated as a degenerate dimension.",
+    "What is the exact nature of the relationship between customer, person, and store? The model assumes a supertype/subtype pattern.",
+    "Are there any other business processes (e.g., purchasing, inventory) that should be modeled in the future?",
+    "Should credit_card_id be resolved into a dimension if a credit card source table becomes available?"
+  ],
+  "confidence": 0.863,
+  "confidence_breakdown": {
+    "relationship_evidence": 0.949,
+    "source_coverage": 0.846,
+    "fact_definition_quality": 0.983,
+    "reference_consistency": 0.954,
+    "ambiguity_control": 0.2
+  },
+  "rationale": "The dimensional model is designed around the Sales Order business process. Two fact tables are created to correctly handle the header/detail grain: fct_sales_order_detail (line item grain) and fct_sales_order_header (order grain). This avoids duplication of header-level measures like sub_total and total_due. A third fact table, fct_currency_rate, is created to analyze daily exchange rate trends. Dimensions are created for all major entities: Customer, Person, Store, Product, Special Offer, Sales Person, Territory, and Currency. The sales_person and sales_territory tables are correctly classified as dimensions, correcting the fallback plan which incorrectly modeled them as fact tables. The product_subcategory and product_category tables are flattened into dim_product to improve query performance, a standard Kimball practice. Currency rate values are brought into the sales fact tables as degenerate measures to avoid complex fact-to-fact joins and ensure query performance. Degenerate dimensions are used for attributes that don't warrant a separate dimension table, such as addresses, order numbers, and flags. The model preserves source table and column identifiers exactly as provided in the dataset profile.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796757843-SgRVTjHfqK9Jm4uxTWdA",
+  "ai_prompt_tokens": 13654,
+  "ai_completion_tokens": 15828,
+  "ai_error": null
+}

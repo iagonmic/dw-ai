@@ -1,5 +1,5 @@
-Uninstalled 1 package in 0.76ms
-Installed 1 package in 1ms
+Uninstalled 1 package in 3ms
+Installed 1 package in 3ms
 == varejo
    ia_1: ok
    ia_2: ok
@@ -7,11 +7,11 @@ Installed 1 package in 1ms
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.78, correções 21, erros 0
-   ia_1: F1 médio 0.79, correções 24, erros 5
-   ia_2: F1 médio 0.79, correções 26, erros 5
-   ia_3: F1 médio 0.79, correções 25, erros 6
-   ia_4: F1 médio 0.79, correções 26, erros 7
-   ia_5: F1 médio 0.79, correções 28, erros 5
+   ia_1: F1 médio 0.78, correções 27, erros 0
+   ia_2: F1 médio 0.78, correções 23, erros 0
+   ia_3: F1 médio 0.81, correções 21, erros 0
+   ia_4: F1 médio 0.78, correções 22, erros 0
+   ia_5: F1 médio 0.78, correções 22, erros 0
 == universidade
    ia_1: ok
    ia_2: ok
@@ -19,11 +19,11 @@ Installed 1 package in 1ms
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.90, correções 9, erros 0
-   ia_1: F1 médio 0.69, correções 19, erros 0
+   ia_1: F1 médio 0.75, correções 19, erros 0
    ia_2: F1 médio 0.69, correções 20, erros 0
-   ia_3: F1 médio 0.72, correções 15, erros 0
-   ia_4: F1 médio 0.75, correções 16, erros 0
-   ia_5: F1 médio 0.74, correções 18, erros 0
+   ia_3: F1 médio 0.75, correções 15, erros 0
+   ia_4: F1 médio 0.74, correções 17, erros 0
+   ia_5: F1 médio 0.72, correções 15, erros 0
 == saude
    ia_1: ok
    ia_2: ok
@@ -31,10 +31,34 @@ Installed 1 package in 1ms
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.85, correções 49, erros 0
-   ia_1: F1 médio 0.93, correções 21, erros 0
-   ia_2: F1 médio 0.93, correções 21, erros 0
-   ia_3: F1 médio 0.93, correções 21, erros 0
-   ia_4: F1 médio 0.93, correções 21, erros 0
-   ia_5: F1 médio 0.98, correções 5, erros 0
+   ia_1: F1 médio 0.90, correções 26, erros 0
+   ia_2: F1 médio 0.91, correções 27, erros 0
+   ia_3: F1 médio 0.90, correções 26, erros 0
+   ia_4: F1 médio 0.90, correções 26, erros 0
+   ia_5: F1 médio 0.90, correções 26, erros 0
+== adventureworks
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: ok
+   deterministico: F1 médio 0.45, correções 53, erros 0
+   ia_1: F1 médio 0.69, correções 43, erros 0
+   ia_2: F1 médio 0.69, correções 42, erros 0
+   ia_3: F1 médio 0.69, correções 43, erros 0
+   ia_4: F1 médio 0.69, correções 41, erros 0
+   ia_5: F1 médio 0.69, correções 41, erros 0
+== olist
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: ok
+   deterministico: F1 médio 0.64, correções 19, erros 0
+   ia_1: F1 médio 0.82, correções 14, erros 0
+   ia_2: F1 médio 0.82, correções 12, erros 0
+   ia_3: F1 médio 0.82, correções 14, erros 0
+   ia_4: F1 médio 0.82, correções 12, erros 0
+   ia_5: F1 médio 0.82, correções 12, erros 0
 
 Resultados em evaluation/results/claude-opus-5-5-prompt-base

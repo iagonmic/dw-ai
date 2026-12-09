@@ -1,29 +1,29 @@
-Uninstalled 1 package in 5ms
-Installed 1 package in 4ms
+Uninstalled 1 package in 0.67ms
+Installed 1 package in 1ms
 == varejo
-   ia_1: reaproveitada (já salva)
+   ia_1: ok
    ia_2: ok
    ia_3: ok
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.78, correções 21, erros 0
-   ia_1: F1 médio 0.78, correções 22, erros 0
-   ia_2: F1 médio 0.78, correções 19, erros 0
-   ia_3: F1 médio 0.78, correções 19, erros 0
-   ia_4: F1 médio 0.78, correções 19, erros 0
-   ia_5: F1 médio 0.78, correções 19, erros 0
+   ia_1: F1 médio 0.78, correções 23, erros 0
+   ia_2: F1 médio 0.85, correções 18, erros 15
+   ia_3: F1 médio 0.78, correções 23, erros 0
+   ia_4: F1 médio 0.78, correções 23, erros 0
+   ia_5: F1 médio 0.90, correções 12, erros 0
 == universidade
-   ia_1: FALHOU (The AI provider returned JSON that does not match the dimensional-model schema.)
+   ia_1: ok
    ia_2: ok
    ia_3: ok
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.90, correções 9, erros 0
-   ia_1: F1 médio 0.90, correções 9, erros 0
-   ia_2: F1 médio 0.93, correções 5, erros 0
-   ia_3: F1 médio 0.89, correções 10, erros 6
+   ia_1: F1 médio 0.93, correções 5, erros 0
+   ia_2: F1 médio 0.85, correções 10, erros 0
+   ia_3: F1 médio 0.93, correções 4, erros 0
    ia_4: F1 médio 0.90, correções 6, erros 0
-   ia_5: F1 médio 0.90, correções 9, erros 0
+   ia_5: F1 médio 0.93, correções 6, erros 20
 == saude
    ia_1: ok
    ia_2: ok
@@ -31,10 +31,34 @@ Installed 1 package in 4ms
    ia_4: ok
    ia_5: ok
    deterministico: F1 médio 0.85, correções 49, erros 0
-   ia_1: F1 médio 0.80, correções 53, erros 0
-   ia_2: F1 médio 0.91, correções 31, erros 0
-   ia_3: F1 médio 0.96, correções 15, erros 0
-   ia_4: F1 médio 0.91, correções 29, erros 0
-   ia_5: F1 médio 0.91, correções 32, erros 0
+   ia_1: F1 médio 0.87, correções 42, erros 3
+   ia_2: F1 médio 0.95, correções 16, erros 0
+   ia_3: F1 médio 0.94, correções 16, erros 0
+   ia_4: F1 médio 0.91, correções 21, erros 0
+   ia_5: F1 médio 0.95, correções 24, erros 0
+== adventureworks
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: ok
+   deterministico: F1 médio 0.45, correções 53, erros 0
+   ia_1: F1 médio 0.52, correções 51, erros 8
+   ia_2: F1 médio 0.52, correções 47, erros 8
+   ia_3: F1 médio 0.69, correções 43, erros 3
+   ia_4: F1 médio 0.69, correções 38, erros 0
+   ia_5: F1 médio 0.50, correções 49, erros 27
+== olist
+   ia_1: ok
+   ia_2: ok
+   ia_3: ok
+   ia_4: ok
+   ia_5: FALHOU (The AI response did not contain any fact tables.)
+   deterministico: F1 médio 0.64, correções 19, erros 0
+   ia_1: F1 médio 0.70, correções 31, erros 0
+   ia_2: F1 médio 0.86, correções 10, erros 0
+   ia_3: F1 médio 0.70, correções 31, erros 0
+   ia_4: F1 médio 0.71, correções 29, erros 0
+   ia_5: F1 médio 0.64, correções 19, erros 0
 
 Resultados em evaluation/results/nous-deepseek-v4-flash

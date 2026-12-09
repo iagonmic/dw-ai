@@ -3,7 +3,7 @@
     {
       "name": "fct_enrollment",
       "source_table": "enrollments",
-      "grain": "One row per enrollment source record.",
+      "grain": "One row per enrollment record.",
       "measures": [
         "final_grade",
         "attendance_percentage",
@@ -14,129 +14,38 @@
         "attendance_percentage": "non_additive",
         "hours_attempted": "additive"
       },
-      "degenerate_dimensions": [],
+      "degenerate_dimensions": [
+        "enrollment_status",
+        "class_section",
+        "campus",
+        "delivery_mode",
+        "failed_for_absence"
+      ],
       "dimensions": [
         {
           "dimension": "dim_student",
           "source_column": "student_id",
-          "dimension_key": "student_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_course_component",
           "source_column": "course_component_id",
-          "dimension_key": "course_component_id"
+          "dimension_key": null
         },
         {
           "dimension": "dim_instructor",
           "source_column": "instructor_id",
-          "dimension_key": "instructor_id"
+          "dimension_key": null
         }
       ],
       "date_columns": [
         "enrollment_date",
         "completion_date"
       ],
-      "description": "Fact table generated from source table enrollments."
+      "description": "Fact table recording each student's enrollment in a course component, including grades, attendance, and hours attempted. The grain is one row per enrollment record, as enrollment_id is unique."
     }
   ],
   "dimensions": [
-    {
-      "name": "dim_course_component",
-      "source_table": "course_components",
-      "natural_key": "course_component_id",
-      "surrogate_key": "course_component_key",
-      "columns": [
-        "component_detail_id",
-        "component_code",
-        "component_name",
-        "lecture_hours",
-        "lab_hours",
-        "total_hours",
-        "lecture_credits",
-        "lab_credits",
-        "internship_credits",
-        "online_hours",
-        "department_code",
-        "component_level",
-        "academic_unit",
-        "department_name",
-        "center_code",
-        "center_name",
-        "max_enrollments",
-        "component_type",
-        "exclude_from_evaluation",
-        "active"
-      ],
-      "description": "Dimension generated from source table course_components."
-    },
-    {
-      "name": "dim_date",
-      "source_table": null,
-      "natural_key": "date_day",
-      "surrogate_key": "date_key",
-      "columns": [
-        "date_day",
-        "year",
-        "quarter",
-        "month",
-        "month_name",
-        "day_of_month",
-        "day_of_week"
-      ],
-      "description": "Calendar dimension generated from temporal columns detected in fact tables."
-    },
-    {
-      "name": "dim_instructor",
-      "source_table": "instructors",
-      "natural_key": "instructor_id",
-      "surrogate_key": "instructor_key",
-      "columns": [
-        "person_number",
-        "gender",
-        "employment_type",
-        "department_code",
-        "department_name",
-        "center_code",
-        "center_name",
-        "employment_status",
-        "job_title",
-        "hire_year",
-        "termination_year",
-        "degree_level",
-        "workload",
-        "email"
-      ],
-      "description": "Dimension generated from source table instructors."
-    },
-    {
-      "name": "dim_program_cours",
-      "source_table": "program_courses",
-      "natural_key": null,
-      "surrogate_key": "program_cours_key",
-      "columns": [
-        "course_id",
-        "course_name",
-        "school_name",
-        "campus",
-        "course_active",
-        "knowledge_area_id",
-        "program_structure_id",
-        "external_code",
-        "shift",
-        "term",
-        "program_structure_active",
-        "total_program_hours",
-        "module_id",
-        "module_code",
-        "module_name",
-        "module_hours",
-        "module_sequence",
-        "course_component_id",
-        "component_code",
-        "coordinator_instructor_id"
-      ],
-      "description": "Dimension generated from source table program_courses."
-    },
     {
       "name": "dim_student",
       "source_table": "students",
@@ -166,29 +75,120 @@
         "home_state",
         "origin_country"
       ],
-      "description": "Dimension generated from source table students."
+      "description": "Dimension table for students, sourced from the students table. Natural key is student_id. Includes demographic, academic, and program-related attributes."
+    },
+    {
+      "name": "dim_course_component",
+      "source_table": "course_components",
+      "natural_key": "course_component_id",
+      "surrogate_key": "course_component_key",
+      "columns": [
+        "component_detail_id",
+        "component_code",
+        "component_name",
+        "lecture_hours",
+        "lab_hours",
+        "total_hours",
+        "lecture_credits",
+        "lab_credits",
+        "internship_credits",
+        "online_hours",
+        "department_code",
+        "component_level",
+        "academic_unit",
+        "department_name",
+        "center_code",
+        "center_name",
+        "max_enrollments",
+        "component_type",
+        "exclude_from_evaluation",
+        "active"
+      ],
+      "description": "Dimension table for course components, sourced from the course_components table. Natural key is course_component_id. Contains details about the component's structure, credits, and organizational affiliation."
+    },
+    {
+      "name": "dim_instructor",
+      "source_table": "instructors",
+      "natural_key": "instructor_id",
+      "surrogate_key": "instructor_key",
+      "columns": [
+        "person_number",
+        "gender",
+        "employment_type",
+        "department_code",
+        "department_name",
+        "center_code",
+        "center_name",
+        "employment_status",
+        "job_title",
+        "hire_year",
+        "termination_year",
+        "degree_level",
+        "workload",
+        "email"
+      ],
+      "description": "Dimension table for instructors, sourced from the instructors table. Natural key is instructor_id. Includes employment, demographic, and contact information."
+    },
+    {
+      "name": "dim_program_course",
+      "source_table": "program_courses",
+      "natural_key": null,
+      "surrogate_key": "program_course_key",
+      "columns": [
+        "course_id",
+        "course_name",
+        "school_name",
+        "campus",
+        "course_active",
+        "knowledge_area_id",
+        "program_structure_id",
+        "external_code",
+        "shift",
+        "term",
+        "program_structure_active",
+        "total_program_hours",
+        "module_id",
+        "module_code",
+        "module_name",
+        "module_hours",
+        "module_sequence",
+        "course_component_id",
+        "component_code",
+        "coordinator_instructor_id"
+      ],
+      "description": "Dimension table for program courses, sourced from the program_courses table. No single natural key is identified; a surrogate key is generated. Contains program structure, module, and course-level attributes."
     }
   ],
   "date_dimension": true,
   "assumptions": [
-    "This model was generated from schema, profiling statistics, and bounded samples.",
-    "Review grains, measures, and relationship tests before using the dbt project in production."
+    "The enrollment_id in the enrollments table is unique, so the fact grain is one row per enrollment record.",
+    "The relationships between enrollments and students, course_components, and instructors are based on matching identifier columns and sample values, with high confidence.",
+    "The program_courses table is treated as a dimension rather than a fact because it contains descriptive attributes about courses and modules, not transactional measures.",
+    "The date dimension is generated from the enrollment_date and completion_date columns in the fact table, as well as any other date columns that may be identified.",
+    "The measure final_grade is non-additive because averaging grades across different courses or students is not meaningful; attendance_percentage is also non-additive for similar reasons.",
+    "The measure hours_attempted is additive because it can be summed across enrollments to get total attempted hours.",
+    "Degenerate dimensions such as enrollment_status, class_section, campus, delivery_mode, and failed_for_absence are kept in the fact table as they are transaction-specific and do not warrant separate dimension tables."
   ],
-  "unresolved_questions": [],
-  "confidence": 0.91,
+  "unresolved_questions": [
+    "Should the program_courses dimension be further normalized into separate module and program structure dimensions? The current design keeps it as a single dimension for simplicity, but this may lead to redundancy if multiple courses share the same module.",
+    "Is the course_component_id in program_courses intended to link to the same course_component_id in course_components? The relationship is identified but the business meaning is unclear.",
+    "Are there any slowly changing dimension (SCD) requirements for the student, instructor, or course component dimensions? The current design assumes a type 0 or type 1 approach, but this may need to be revisited based on business needs.",
+    "Should the date dimension include academic-specific attributes such as academic year or term? The current design uses a generic calendar date dimension."
+  ],
+  "confidence": 0.847,
   "confidence_breakdown": {
     "relationship_evidence": 0.55,
     "source_coverage": 1.0,
     "fact_definition_quality": 1.0,
     "reference_consistency": 1.0,
-    "ambiguity_control": 1.0
+    "ambiguity_control": 0.37
   },
-  "rationale": "Deterministic Kimball heuristics identified transaction-like fact tables, descriptive dimensions, measures, and date columns.",
-  "generation_method": "deterministic",
-  "ai_provider": "Groq",
-  "ai_model": "openai/gpt-oss-120b",
-  "ai_response_id": null,
-  "ai_prompt_tokens": null,
-  "ai_completion_tokens": null,
-  "ai_error": "The AI provider returned JSON that does not match the dimensional-model schema."
+  "rationale": "The dimensional model is designed to support analysis of student enrollments and academic outcomes. The fact table fct_enrollment captures transactional enrollment data with measures such as final_grade, attendance_percentage, and hours_attempted. Dimensions are created for students, course components, instructors, and program courses, each sourced from their respective source tables. The date dimension is included to support time-based analysis. The grain of the fact table is one row per enrollment record, as enrollment_id is unique. Degenerate dimensions are retained in the fact table to preserve transaction-specific context. The model assumes that the identified relationships are correct and that the source data is clean and consistent. The rationale for treating program_courses as a dimension is that it contains descriptive attributes about courses and modules, not transactional measures. The measure additivity is determined based on the nature of each measure: final_grade and attendance_percentage are non-additive, while hours_attempted is additive. The model is designed to be flexible and can be extended to include additional dimensions or measures as needed.",
+  "generation_method": "ai",
+  "ai_provider": "Nous Portal",
+  "ai_model": "deepseek/deepseek-v4-flash",
+  "ai_response_id": "gen-1796738292-6hXEjJTw2lR2pIulauSm",
+  "ai_prompt_tokens": 8806,
+  "ai_completion_tokens": 1704,
+  "ai_error": null
 }
