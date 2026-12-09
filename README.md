@@ -1,10 +1,10 @@
 # DW-AI
 
-> Academic version `0.1.0`
+> Academic version `0.2.0` (the first evaluation used `0.1.0`)
 
 DW-AI is a local Streamlit prototype that turns files containing operational data into an initial Kimball-style dimensional model proposal and a starter dbt project.
 
-The application runs without AI through deterministic profiling and modelling rules. Optionally, an OpenAI or Groq integration can semantically review the proposal while keeping the deterministic result as a fallback. Generated proposals are starting points and must be reviewed before production use.
+The application runs without AI through deterministic profiling and modelling rules. Optionally, a language model (through any OpenAI-compatible provider: Nous Portal, OpenAI, Groq or DeepSeek) can semantically review the proposal while keeping the deterministic result as a fallback. Generated proposals are starting points and must be reviewed before production use.
 
 Portuguese version: [README.pt-BR.md](README.pt-BR.md)
 
@@ -14,7 +14,7 @@ Portuguese version: [README.pt-BR.md](README.pt-BR.md)
 - Python 3.10 or newer;
 - uv 0.11.30 or a compatible version;
 - internet access for the initial dependency installation;
-- an OpenAI or Groq API key only when using AI-assisted mode.
+- an API key only when calling the AI live (the saved evaluation answers work without a key).
 
 ## Installation
 
@@ -57,14 +57,13 @@ uv run --frozen streamlit run app.py
 
 After the interface opens:
 
-1. select the retail, university, or healthcare demonstration dataset;
-2. keep AI disabled for the first run;
-3. choose the sample depth;
-4. generate the dimensional proposal;
-5. inspect the profile, suggested relationships, facts, dimensions, and diagrams;
-6. download the starter dbt project.
+1. **Source:** pick a demo scenario (retail, university, healthcare, AdventureWorks or Olist) or upload your files;
+2. **Profile:** inspect tables, columns, roles and the relationships found;
+3. **Model:** choose the AI refinement in the sidebar (off, saved evaluation answer or live call) and generate the proposal. The app shows what the AI changed compared with the rules and whether the structural guard discarded the plan;
+4. **Validation:** run the generated dbt project in DuckDB, with the tests it declares;
+5. **dbt project:** browse the files and download the ZIP.
 
-Deterministic mode does not require an API key and is the recommended way to verify the installation.
+Deterministic mode and the saved evaluation answers do not require an API key.
 
 ## Running Tests
 
@@ -74,10 +73,10 @@ Run the tests in the environment synchronized by uv:
 uv run --frozen --extra dev python -m pytest -p no:cacheprovider -q
 ```
 
-For version `0.1.0`, the expected result is:
+For version `0.2.0`, the expected result is:
 
 ```text
-12 passed
+24 passed
 ```
 
 Execution time depends on the machine.
@@ -149,6 +148,15 @@ Small sample scenarios live in `test_data/` so the app can be tested without pri
 
 Each table has 20 rows or fewer, but the files include enough columns to exercise profiling, relationship detection, temporal detection, and dbt generation.
 
+Two public scenarios are kept out of git and downloaded separately:
+
+- AdventureWorks (sales slice, 13 tables): `uv run --frozen python scripts/download_adventureworks.py`, written to `test_data/adventureworks_sales/`.
+- Olist (real e-commerce, 9 tables, Kaggle, CC BY-NC-SA 4.0): unzip https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce into `test_data/olist/`.
+
+## Evaluation
+
+The evaluation against reference dimensional models, with 150 AI runs (3 models, 2 prompts, 5 scenarios, 5 repetitions), lives in `evaluation/`. The step-by-step method is `evaluation/METODO.md` (Portuguese) and the final table is `evaluation/results/comparativo.md`.
+
 ## Deterministic Mode And AI Mode
 
 DW-AI always runs deterministic profiling and modelling first. That path:
@@ -194,7 +202,7 @@ AI-assisted responses may vary even when provider, model, temperature, and sampl
 - returned JSON;
 - ZIP containing the generated artifacts.
 
-The source used in the academic evaluation should be identified by the `v0.1.0` tag so later changes to the main branch do not alter the referenced version.
+The first evaluation used the `v0.1.0` tag; the final version of the work uses the `v0.2.0` tag, so later changes to the main branch do not alter the referenced version.
 
 ## Generated dbt Project
 

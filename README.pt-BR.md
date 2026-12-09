@@ -1,10 +1,10 @@
 # DW-AI
 
-> Versão acadêmica `0.1.0`
+> Versão acadêmica `0.2.0` (a primeira avaliação usou a `0.1.0`)
 
 DW-AI é um protótipo local em Streamlit que transforma arquivos com dados operacionais em uma proposta inicial de modelo dimensional no estilo Kimball e em um projeto-base para dbt.
 
-O aplicativo funciona sem IA por meio de regras determinísticas de perfilamento e modelagem. Opcionalmente, uma integração com OpenAI ou Groq pode revisar semanticamente a proposta, mantendo o resultado determinístico como fallback. As propostas são pontos de partida e devem ser revisadas antes do uso em produção.
+O aplicativo funciona sem IA por meio de regras determinísticas de perfilamento e modelagem. Opcionalmente, um modelo de linguagem (por qualquer provedor compatível com a API da OpenAI: Nous Portal, OpenAI, Groq ou DeepSeek) pode revisar semanticamente a proposta, mantendo o resultado determinístico como fallback. As propostas são pontos de partida e devem ser revisadas antes do uso em produção.
 
 English version: [README.md](README.md)
 
@@ -14,7 +14,7 @@ English version: [README.md](README.md)
 - Python 3.10 ou superior;
 - uv 0.11.30 ou uma versão compatível;
 - acesso à internet para a instalação inicial das dependências;
-- uma chave da OpenAI ou da Groq somente se o modo assistido por IA for utilizado.
+- uma chave de API somente se o modo assistido por IA for chamado ao vivo (as respostas salvas da avaliação funcionam sem chave).
 
 ## Instalação
 
@@ -57,14 +57,13 @@ uv run --frozen streamlit run app.py
 
 Depois que a interface for aberta:
 
-1. selecione um dos conjuntos de demonstração: varejo, universidade ou saúde;
-2. mantenha a IA desabilitada na primeira execução;
-3. defina a profundidade da amostra;
-4. gere a proposta dimensional;
-5. examine o perfil, os relacionamentos sugeridos, os fatos, as dimensões e os diagramas;
-6. faça o download do projeto-base para dbt.
+1. **Fonte:** selecione um cenário de demonstração (varejo, universidade, saúde, AdventureWorks ou Olist) ou envie seus arquivos;
+2. **Perfil:** examine tabelas, colunas, papéis e os relacionamentos encontrados;
+3. **Modelo:** escolha na barra lateral o refinamento por IA (desligado, resposta salva da avaliação ou chamada ao vivo) e gere a proposta. O app mostra o que a IA mudou em relação às regras e se a trava estrutural descartou o plano;
+4. **Validação:** execute o projeto dbt gerado no DuckDB, com os testes que ele declara;
+5. **Projeto dbt:** veja os arquivos e baixe o ZIP.
 
-O modo determinístico não exige chave de API e é a forma recomendada de verificar inicialmente a instalação.
+O modo determinístico e as respostas salvas da avaliação não exigem chave de API.
 
 ## Executando Os Testes
 
@@ -74,10 +73,10 @@ Execute os testes no ambiente sincronizado pelo uv:
 uv run --frozen --extra dev python -m pytest -p no:cacheprovider -q
 ```
 
-Na versão `0.1.0`, o resultado esperado é:
+Na versão `0.2.0`, o resultado esperado é:
 
 ```text
-12 passed
+24 passed
 ```
 
 O tempo de execução pode variar conforme o computador.
@@ -149,6 +148,15 @@ Os cenários pequenos ficam em `test_data/`:
 
 Cada tabela tem 20 linhas ou menos, mas há colunas suficientes para testar perfilamento, detecção de relacionamentos, datas e geração de dbt.
 
+Dois cenários públicos ficam fora do git e são baixados à parte:
+
+- AdventureWorks (fatia de vendas, 13 tabelas): `uv run --frozen python scripts/download_adventureworks.py`, que grava em `test_data/adventureworks_sales/`.
+- Olist (comércio eletrônico real, 9 tabelas, Kaggle, CC BY-NC-SA 4.0): descompacte o zip de https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce em `test_data/olist/`.
+
+## Avaliação
+
+A avaliação contra modelos dimensionais de referência (gabaritos), com as 150 execuções com IA (3 modelos, 2 prompts, 5 cenários, 5 repetições), está em `evaluation/`. O passo a passo é `evaluation/METODO.md` e a tabela final, `evaluation/results/comparativo.md`.
+
 ## Modo Determinístico E Modo IA
 
 O DW-AI sempre executa primeiro o caminho determinístico. Esse caminho:
@@ -189,7 +197,7 @@ As respostas do modo assistido por IA podem variar mesmo quando provedor, modelo
 - JSON retornado;
 - ZIP com os artefatos gerados.
 
-O código da versão avaliada no trabalho acadêmico deve ser identificado pela tag `v0.1.0`, evitando que mudanças posteriores na branch principal alterem a versão utilizada como referência.
+A primeira avaliação usou a tag `v0.1.0`; a versão final do trabalho usa a tag `v0.2.0`, evitando que mudanças posteriores na branch principal alterem a versão utilizada como referência.
 
 ## Projeto dbt Gerado
 

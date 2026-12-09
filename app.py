@@ -1,439 +1,740 @@
-"""Streamlit entrypoint for the DW-AI local modelling workflow.
+"""Streamlit entrypoint for DW-AI (v0.2.0).
 
-The app keeps UI code thin: collect runtime options, choose exactly one data
-source, profile it, generate a model plan, then expose the generated artifacts.
+The interface follows the pipeline of the tool, one step per tab:
+
+1. Source: demo scenario or uploaded files, loaded into DuckDB.
+2. Profile: tables, columns, roles and the relationships found.
+3. Model: the deterministic plan, the AI proposal (live call or a saved answer
+   from the evaluation) and what the AI changed; the structural guard decides
+   which plan is used.
+4. Validation: the generated dbt project is executed in DuckDB and its tests run.
+5. dbt project: the files and the ZIP.
 """
 
 from __future__ import annotations
 
+import hashlib
+import html
+import json
 import tempfile
 from pathlib import Path
 from typing import Any
 
 import streamlit as st
+import streamlit.components.v1 as components
 
-from dw_ai.ai_agent import PROVIDERS, AIProviderConfig, generate_model_plan, list_provider_models
+from dw_ai import __version__
+from dw_ai.ai_agent import AIProviderConfig, generate_model_plan, plan_from_content
 from dw_ai.artifacts import build_artifact_zip
-from dw_ai.confidence import CONFIDENCE_WEIGHTS
+from dw_ai.diagram import build_mermaid_diagram
+from dw_ai.execution import date_link_checks, execute_bundle
 from dw_ai.ingestion import SUPPORTED_FILE_SUFFIXES, ingest_files
 from dw_ai.modelling import deterministic_model_plan
-from dw_ai.models import DatasetProfile, SourceRegistry
+from dw_ai.models import DatasetProfile, ModelPlan
 from dw_ai.profiling import profile_duckdb
-from dw_ai.utils import model_to_dict
+from dw_ai.validation import blocking_plan_errors, is_date_dimension, plan_checks
 
+ROOT = Path(__file__).resolve().parent
+RESULTS = ROOT / "evaluation" / "results"
 
-DEMO_SCENARIOS = {
-    "Retail": Path("test_data/easy_retail"),
-    "University": Path("test_data/medium_university"),
-    "Healthcare": Path("test_data/hard_healthcare"),
+# key: (Portuguese label, English label, folder, public dataset?)
+SCENARIOS = {
+    "varejo": ("Varejo", "Retail", "test_data/easy_retail", False),
+    "universidade": ("Universidade", "University", "test_data/medium_university", False),
+    "saude": ("Saúde", "Healthcare", "test_data/hard_healthcare", False),
+    "adventureworks": ("AdventureWorks (público)", "AdventureWorks (public)", "test_data/adventureworks_sales", True),
+    "olist": ("Olist (público, dados reais)", "Olist (public, real data)", "test_data/olist", True),
 }
 
+# Saved answers of the evaluation (evaluation/results/<folder>/planos/<scenario>/ia_N.resposta.json).
+SAVED_ARMS = {
+    "GPT-6 Luna · prompt com orientações": "nous-gpt-6-luna",
+    "GPT-6 Luna · prompt base": "nous-gpt-6-luna-prompt-base",
+    "DeepSeek V4 Flash · prompt com orientações": "nous-deepseek-v4-flash",
+    "DeepSeek V4 Flash · prompt base": "nous-deepseek-v4-flash-prompt-base",
+    "Claude Opus 5.5 · prompt com orientações": "claude-opus-5-5",
+    "Claude Opus 5.5 · prompt base": "claude-opus-5-5-prompt-base",
+}
 
+LIVE_PROVIDERS = {
+    "nous": ["openai/gpt-6-luna", "deepseek/deepseek-v4-flash-20260423"],
+    "openai": [],
+    "groq": [],
+    "deepseek": [],
+}
+
+ADDITIVITY = {
+    "additive": ("aditiva", "additive"),
+    "semi_additive": ("semiaditiva", "semi-additive"),
+    "non_additive": ("não aditiva", "non-additive"),
+}
+
+# Interface text: key -> (Portuguese, English).
 TEXT = {
-    "English": {
-        "title": "DW-AI",
-        "caption": "Generate Kimball-style dimensional models and dbt projects from operational data.",
-        "input": "Input",
-        "sample_rows": "Sample rows per table",
-        "use_ai": "Use AI provider",
-        "ai_caption": "The AI receives metadata and bounded samples only.",
-        "ai_provider": "AI provider",
-        "ai_api_key": "API key",
-        "ai_model": "Model",
-        "load_models": "Load Groq models",
-        "models_loaded": "Loaded Groq models.",
-        "models_empty": "No models returned. Check the API key or type a model manually.",
-        "models_error": "Could not load models",
-        "custom_data": "Custom data",
-        "upload_help": "Upload CSV, TSV, XLSX, Parquet, JSON, or NDJSON files.",
-        "upload": "Upload one or more enterprise data files",
-        "demo_data": "Demo data",
-        "demo_help": "Use built-in sample data when you do not have files ready.",
-        "demo_scenario": "Demo scenario",
-        "load_demo": "Load demo data",
-        "demo_loaded": "Loaded demo data",
-        "demo_disabled": "Sample data is disabled while custom files are uploaded.",
-        "detected": "Detected Data",
-        "tables": "Tables",
-        "relationships": "Relationships",
-        "profile_depth": "Profile depth",
-        "generate": "Generate dimensional model",
-        "spinner": "Modelling facts, dimensions, dbt files, and diagram...",
-        "generated": "Generated Model",
-        "diagram": "Diagram",
-        "dbt_project": "dbt Project",
-        "download": "Download dbt project ZIP",
-        "ai_used": "AI used",
-        "ai_not_used": "AI not used",
-        "ai_used_detail": "This model was generated by {provider} using {model}.",
-        "ai_fallback_detail": "The deterministic engine generated this model because the AI response was not used.",
-        "ai_disabled_detail": "The deterministic engine generated this model because AI was disabled.",
-        "ai_error": "AI detail",
-        "ai_verification": "AI call verification",
-        "response_id": "Provider response ID",
-        "token_usage": "Token usage",
-        "confidence_change": "Confidence: deterministic {before:.0%} → AI {after:.0%}",
-        "changed_sections": "Sections changed by AI",
-        "no_changed_sections": "The AI validated the fallback without changing its semantic sections.",
-        "confidence_details": "Confidence calculation",
-        "confidence_score": "Final confidence: {score:.1%}",
-        "component": "Component",
-        "score": "Score",
-        "weight": "Weight",
-        "confidence_components": {
-            "relationship_evidence": "Relationship evidence",
-            "source_coverage": "Source coverage",
-            "fact_definition_quality": "Fact-definition quality",
-            "reference_consistency": "Reference consistency",
-            "ambiguity_control": "Ambiguity control",
-        },
-        "deterministic_rationale": "Deterministic Kimball rules identified transaction-like fact tables, descriptive dimensions, measures, and date columns.",
-        "scenario_names": {"Retail": "Retail", "University": "University", "Healthcare": "Healthcare"},
-        "rows": "rows",
-        "full_diagram": "Full ER Mermaid",
-    },
-    "Português": {
-        "title": "DW-AI",
-        "caption": "Gere modelos dimensionais Kimball e projetos dbt a partir de dados operacionais.",
-        "input": "Entrada",
-        "sample_rows": "Linhas de amostra por tabela",
-        "use_ai": "Usar provedor de IA",
-        "ai_caption": "A IA recebe apenas metadados e amostras limitadas.",
-        "ai_provider": "Provedor de IA",
-        "ai_api_key": "Chave de API",
-        "ai_model": "Modelo",
-        "load_models": "Carregar modelos da Groq",
-        "models_loaded": "Modelos da Groq carregados.",
-        "models_empty": "Nenhum modelo retornado. Verifique a chave de API ou digite um modelo manualmente.",
-        "models_error": "Não foi possível carregar os modelos",
-        "custom_data": "Dados personalizados",
-        "upload_help": "Envie arquivos CSV, TSV, XLSX, Parquet, JSON ou NDJSON.",
-        "upload": "Envie um ou mais arquivos de dados corporativos",
-        "demo_data": "Dados de teste",
-        "demo_help": "Use dados de exemplo quando ainda não tiver arquivos.",
-        "demo_scenario": "Cenário de teste",
-        "load_demo": "Carregar dados de teste",
-        "demo_loaded": "Dados de teste carregados",
-        "demo_disabled": "Os dados de exemplo ficam desativados enquanto arquivos personalizados estão enviados.",
-        "detected": "Dados detectados",
-        "tables": "Tabelas",
-        "relationships": "Relacionamentos",
-        "profile_depth": "Profundidade do perfil",
-        "generate": "Gerar modelo dimensional",
-        "spinner": "Modelando fatos, dimensões, arquivos dbt e diagrama...",
-        "generated": "Modelo gerado",
-        "diagram": "Diagrama",
-        "dbt_project": "Projeto dbt",
-        "download": "Baixar ZIP do projeto dbt",
-        "ai_used": "IA utilizada",
-        "ai_not_used": "IA não utilizada",
-        "ai_used_detail": "Este modelo foi gerado pela {provider} usando {model}.",
-        "ai_fallback_detail": "O mecanismo determinístico gerou este modelo porque a resposta da IA não foi utilizada.",
-        "ai_disabled_detail": "O mecanismo determinístico gerou este modelo porque a IA estava desativada.",
-        "ai_error": "Detalhe da IA",
-        "ai_verification": "Verificação da chamada de IA",
-        "response_id": "ID da resposta do provedor",
-        "token_usage": "Uso de tokens",
-        "confidence_change": "Confiança: determinístico {before:.0%} → IA {after:.0%}",
-        "changed_sections": "Seções alteradas pela IA",
-        "no_changed_sections": "A IA validou o fallback sem alterar suas seções semânticas.",
-        "confidence_details": "Cálculo da confiança",
-        "confidence_score": "Confiança final: {score:.1%}",
-        "component": "Componente",
-        "score": "Nota",
-        "weight": "Peso",
-        "confidence_components": {
-            "relationship_evidence": "Evidência dos relacionamentos",
-            "source_coverage": "Cobertura das fontes",
-            "fact_definition_quality": "Qualidade da definição dos fatos",
-            "reference_consistency": "Consistência das referências",
-            "ambiguity_control": "Controle de ambiguidades",
-        },
-        "deterministic_rationale": "Regras determinísticas de Kimball identificaram tabelas fato transacionais, dimensões descritivas, medidas e colunas de data.",
-        "scenario_names": {"Retail": "Varejo", "University": "Universidade", "Healthcare": "Saúde"},
-        "rows": "linhas",
-        "full_diagram": "Diagrama ER completo em Mermaid",
-    },
+    "caption": (
+        "Proposta inicial de modelo dimensional (Kimball) e projeto dbt a partir de dados operacionais.",
+        "Initial dimensional model (Kimball) and dbt project from operational data.",
+    ),
+    "steps": (
+        ["Fonte", "Perfil", "Modelo", "Validação", "Projeto dbt"],
+        ["Source", "Profile", "Model", "Validation", "dbt project"],
+    ),
+    "settings": ("Configuração", "Settings"),
+    "sample_rows": ("Linhas de amostra por tabela", "Sample rows per table"),
+    "ai_mode": ("Refinamento por IA", "AI refinement"),
+    "ai_modes": (
+        ["Desligado (só regras)", "Resposta salva da avaliação", "Chamar o provedor agora"],
+        ["Off (rules only)", "Saved answer from the evaluation", "Call the provider now"],
+    ),
+    "ai_caption": (
+        "A IA recebe só metadados e amostras limitadas. O plano das regras é gerado antes e fica como reserva.",
+        "The AI receives metadata and bounded samples only. The rule-based plan is built first and kept as fallback.",
+    ),
+    "saved_arm": ("Modelo e prompt", "Model and prompt"),
+    "saved_run": ("Execução", "Run"),
+    "saved_help": (
+        "Reaproveita uma das 150 respostas da avaliação, sem nova chamada. Disponível nos cinco cenários de demonstração.",
+        "Replays one of the 150 evaluation answers, without a new call. Available for the five demo scenarios.",
+    ),
+    "provider": ("Provedor", "Provider"),
+    "api_key": ("Chave de API (ou variável de ambiente)", "API key (or environment variable)"),
+    "model": ("Modelo", "Model"),
+    "guidance": ("Orientações de Kimball no prompt", "Kimball guidance in the prompt"),
+    "guard": ("Trava estrutural", "Structural guard"),
+    "guard_help": (
+        "Descarta o plano da IA que geraria um projeto dbt quebrado e volta para o plano das regras.",
+        "Discards an AI plan that would generate a broken dbt project and returns to the rule-based plan.",
+    ),
+    "source_title": ("1 · Escolha a fonte", "1 · Choose the source"),
+    "demo": ("Cenário de demonstração", "Demo scenario"),
+    "upload": ("Ou envie seus arquivos", "Or upload your files"),
+    "upload_help": ("CSV, TSV, XLSX, Parquet, JSON ou NDJSON.", "CSV, TSV, XLSX, Parquet, JSON or NDJSON."),
+    "missing_public": (
+        "Os dados deste cenário público não estão na pasta. Veja o README: `scripts/download_adventureworks.py` ou o zip da Olist no Kaggle.",
+        "This public scenario's data is not in the folder. See the README: `scripts/download_adventureworks.py` or the Olist zip from Kaggle.",
+    ),
+    "loading": ("Carregando no DuckDB e perfilando...", "Loading into DuckDB and profiling..."),
+    "uploads_active": ("Usando os arquivos enviados.", "Using the uploaded files."),
+    "tables": ("Tabelas", "Tables"),
+    "rows": ("Registros", "Rows"),
+    "columns": ("Colunas", "Columns"),
+    "relationships": ("Relacionamentos encontrados", "Relationships found"),
+    "rel_note": (
+        "O perfilamento reconhece uma chave quando ela é única, sem vazios e tem o nome no formato `<tabela>_id`; "
+        "a ligação é confirmada pelos valores. Nomes fora dessa convenção não são reconhecidos.",
+        "Profiling recognises a key when it is unique, has no nulls and is named `<table>_id`; "
+        "the link is confirmed by the values. Names outside that convention are not recognised.",
+    ),
+    "no_rel": ("Nenhum relacionamento encontrado.", "No relationship found."),
+    "role": ("papel", "role"),
+    "generate": ("Gerar modelo dimensional", "Generate dimensional model"),
+    "generating": ("Gerando o plano das regras e consultando a IA...", "Building the rule-based plan and asking the AI..."),
+    "need_model": ("Gere o modelo na aba Modelo.", "Generate the model in the Model tab."),
+    "status_rules": ("Plano das regras (IA desligada).", "Rule-based plan (AI off)."),
+    "status_ai": ("Plano da IA aceito: {model}.", "AI plan accepted: {model}."),
+    "status_guard": (
+        "A trava descartou o plano da IA ({model}), que quebraria o projeto. Foi usado o plano das regras.",
+        "The guard discarded the AI plan ({model}), which would break the project. The rule-based plan was used.",
+    ),
+    "status_unguarded": (
+        "Trava desligada: o plano da IA ({model}) foi usado mesmo com erros estruturais.",
+        "Guard off: the AI plan ({model}) was used despite structural errors.",
+    ),
+    "status_failed": ("A IA não devolveu um plano válido; foi usado o plano das regras.", "The AI did not return a valid plan; the rule-based plan was used."),
+    "facts": ("Fatos", "Facts"),
+    "dimensions": ("Dimensões", "Dimensions"),
+    "measures": ("Medidas", "Measures"),
+    "links": ("Ligações", "Links"),
+    "dates": ("Papéis de data", "Date roles"),
+    "degenerate": ("Degeneradas", "Degenerate"),
+    "additivity": ("Aditividade", "Additivity"),
+    "changes_title": ("O que a IA mudou em relação às regras", "What the AI changed compared with the rules"),
+    "changes_caption": (
+        "Comparação pela tabela e coluna de origem, nunca pelo nome gerado.",
+        "Compared by source table and column, never by the generated name.",
+    ),
+    "added": ("Acrescentou", "Added"),
+    "removed": ("Tirou", "Removed"),
+    "rules": ("Regras", "Rules"),
+    "ai": ("IA", "AI"),
+    "guard_errors": ("Erros que quebrariam o projeto", "Errors that would break the project"),
+    "view_plan": ("Ver o plano", "Show plan"),
+    "plan_final": ("Usado no projeto", "Used in the project"),
+    "plan_rules": ("Das regras", "Rule-based"),
+    "plan_ai": ("Proposta da IA", "AI proposal"),
+    "grain": ("Grão", "Grain"),
+    "source": ("origem", "source"),
+    "star": ("Esquema estrela", "Star schema"),
+    "er": ("Diagrama entidade-relacionamento", "Entity-relationship diagram"),
+    "rationale": ("Justificativa e premissas", "Rationale and assumptions"),
+    "tokens": ("Tokens", "Tokens"),
+    "plan_checks": ("Conferência do plano", "Plan checks"),
+    "no_issues": ("Nenhum problema no plano.", "No issue in the plan."),
+    "run": ("Executar o projeto dbt no DuckDB", "Run the dbt project in DuckDB"),
+    "run_help": (
+        "Cria cada modelo numa cópia dos dados, na ordem das dependências, roda os testes declarados no schema.yml "
+        "e confere se cada fato mantém o número de linhas da origem.",
+        "Builds every model on a copy of the data in dependency order, runs the tests declared in schema.yml "
+        "and checks that each fact keeps the row count of its source.",
+    ),
+    "models_ok": ("Modelos criados", "Models built"),
+    "tests_ok": ("Testes aprovados", "Tests passed"),
+    "fanout": ("Fatos com linhas duplicadas", "Facts with duplicated rows"),
+    "exec_errors": ("Modelos com erro", "Models with errors"),
+    "failed_tests": ("Testes que falharam", "Failed tests"),
+    "all_ok": ("O projeto roda e passa em todos os testes que declara.", "The project runs and passes every test it declares."),
+    "download": ("Baixar o projeto dbt (.zip)", "Download the dbt project (.zip)"),
+    "file": ("Arquivo", "File"),
+}
+
+ROLE_LABELS = {
+    "key": ("chave", "key"),
+    "id": ("identificador", "identifier"),
+    "date": ("data", "date"),
+    "number": ("numérica", "numeric"),
+    "text": ("texto", "text"),
 }
 
 
-def clear_generated_state() -> None:
-    """Remove cached model outputs whenever the active input data changes."""
-    for key in ("plan", "fallback_plan", "artifact", "zip_bytes"):
+def tr(key: str) -> Any:
+    return TEXT[key][st.session_state.get("lang", 0)]
+
+
+def label(pair: tuple[str, str]) -> str:
+    return pair[st.session_state.get("lang", 0)]
+
+
+# --------------------------------------------------------------------------- data loading
+
+
+@st.cache_resource(show_spinner=False)
+def load_folder(folder: str, sample_rows: int):
+    """Ingest and profile a demo folder once per sample size (Olist has 1.5 million rows)."""
+    conn, registry = ingest_files(sorted((ROOT / folder).glob("*.csv")))
+    return conn, registry, profile_duckdb(conn, registry, sample_rows=sample_rows)
+
+
+@st.cache_resource(show_spinner=False)
+def load_uploads(digest: str, files: tuple[tuple[str, bytes], ...], sample_rows: int):
+    """Uploads are written to a private temporary folder because DuckDB readers need paths."""
+    folder = Path(tempfile.mkdtemp(prefix=f"dw_ai_{digest[:8]}_"))
+    paths = []
+    for name, data in files:
+        target = folder / Path(name).name
+        target.write_bytes(data)
+        paths.append(target)
+    conn, registry = ingest_files(paths)
+    return conn, registry, profile_duckdb(conn, registry, sample_rows=sample_rows)
+
+
+def clear_model() -> None:
+    for key in ("result", "execution"):
         st.session_state.pop(key, None)
 
 
-def sidebar_config() -> tuple[dict[str, str], int, bool, AIProviderConfig]:
-    """Render sidebar controls and return the app text, profile depth, and AI settings."""
+# --------------------------------------------------------------------------- sidebar
+
+
+def sidebar() -> dict[str, Any]:
     with st.sidebar:
-        language = st.selectbox("Language / Idioma", list(TEXT), index=0)
-        t = TEXT[language]
-        st.header(t["input"])
-        sample_rows = st.slider(t["sample_rows"], min_value=10, max_value=1000, value=100, step=10)
-        use_ai = st.toggle(t["use_ai"], value=True)
-        provider = st.selectbox(t["ai_provider"], [spec[0] for key, spec in PROVIDERS.items() if key != "claude-cli"], disabled=not use_ai)
-        provider = next(key for key, spec in PROVIDERS.items() if spec[0] == provider)
-        api_key = st.text_input(t["ai_api_key"], type="password", disabled=not use_ai)
-        model = select_ai_model(t, provider, api_key, use_ai)
-        st.caption(t["ai_caption"])
-    return t, sample_rows, use_ai, AIProviderConfig(provider=provider, api_key=api_key, model=model)
+        st.session_state["lang"] = ["Português", "English"].index(
+            st.radio("Idioma / Language", ["Português", "English"], horizontal=True, key="lang_choice")
+        )
+        st.header(tr("settings"))
+        sample_rows = st.slider(tr("sample_rows"), 10, 1000, 100, 10)
+        modes = tr("ai_modes")
+        mode = modes.index(st.radio(tr("ai_mode"), modes, index=1))
+        options: dict[str, Any] = {"sample_rows": sample_rows, "mode": mode}
+        if mode == 1:
+            st.caption(tr("saved_help"))
+            options["arm"] = st.selectbox(tr("saved_arm"), list(SAVED_ARMS))
+            options["run"] = st.selectbox(tr("saved_run"), [1, 2, 3, 4, 5])
+        elif mode == 2:
+            provider = st.selectbox(tr("provider"), list(LIVE_PROVIDERS), format_func=lambda p: AIProviderConfig(provider=p).display_name)
+            known = LIVE_PROVIDERS[provider]
+            default = known[0] if known else AIProviderConfig(provider=provider).default_model
+            options["provider"] = provider
+            options["model"] = st.selectbox(tr("model"), known) if known else st.text_input(tr("model"), value=default)
+            options["api_key"] = st.text_input(tr("api_key"), type="password")
+            options["guidance"] = st.toggle(tr("guidance"), value=True)
+        if mode:
+            options["guard"] = st.toggle(tr("guard"), value=True, help=tr("guard_help"))
+            st.caption(tr("ai_caption"))
+        st.divider()
+        st.caption(f"DW-AI v{__version__}")
+    return options
 
 
-def select_ai_model(t: dict[str, str], provider: str, api_key: str, use_ai: bool) -> str:
-    """Render provider-specific model controls while keeping API keys process-local."""
-    config = AIProviderConfig(provider=provider, api_key=api_key)
-    if provider == "openai":
-        return st.text_input(t["ai_model"], value=config.default_model, disabled=not use_ai)
-
-    if st.button(t["load_models"], disabled=not use_ai or not api_key):
-        try:
-            st.session_state[f"{provider}_models"] = list_provider_models(config)
-            if st.session_state[f"{provider}_models"]:
-                st.success(t["models_loaded"])
-            else:
-                st.warning(t["models_empty"])
-        except Exception as exc:  # pragma: no cover - Streamlit surface
-            st.error(f"{t['models_error']}: {exc}")
-
-    groq_models = st.session_state.get(f"{provider}_models", [])
-    if groq_models:
-        return st.selectbox(t["ai_model"], groq_models, index=0, disabled=not use_ai)
-    return st.text_input(t["ai_model"], value=config.default_model, disabled=not use_ai)
+# --------------------------------------------------------------------------- step 1: source
 
 
-def render_source_inputs(t: dict[str, str]) -> tuple[list[Any], str | None]:
-    """Render file upload and demo controls; uploads intentionally take precedence."""
-    custom_col, demo_col = st.columns(2)
-    with custom_col:
-        st.subheader(t["custom_data"])
-        st.caption(t["upload_help"])
+def source_step(options: dict[str, Any]):
+    st.subheader(tr("source_title"))
+    demo_col, upload_col = st.columns([1, 1])
+    with upload_col:
         uploads = st.file_uploader(
-            t["upload"],
+            tr("upload"),
             type=[suffix.lstrip(".") for suffix in SUPPORTED_FILE_SUFFIXES],
             accept_multiple_files=True,
+            help=tr("upload_help"),
         )
-
-    custom_files_active = bool(uploads)
     with demo_col:
-        st.subheader(t["demo_data"])
-        st.caption(t["demo_help"])
-        scenario_name = st.selectbox(
-            t["demo_scenario"],
-            list(DEMO_SCENARIOS),
-            format_func=lambda name: t["scenario_names"][name],
-            disabled=custom_files_active,
+        scenario = st.selectbox(
+            tr("demo"), list(SCENARIOS), format_func=lambda key, lang=st.session_state.get("lang", 0): SCENARIOS[key][lang], disabled=bool(uploads)
         )
-        if st.button(t["load_demo"], type="primary", disabled=custom_files_active):
-            st.session_state["active_demo_scenario"] = scenario_name
-            clear_generated_state()
-        if custom_files_active:
-            st.info(t["demo_disabled"])
-
-    if custom_files_active and st.session_state.get("active_demo_scenario"):
-        st.session_state.pop("active_demo_scenario", None)
-        clear_generated_state()
-
-    return uploads or [], st.session_state.get("active_demo_scenario")
-
-
-def profile_selected_source(
-    t: dict[str, str],
-    uploads: list[Any],
-    active_demo: str | None,
-    workdir: Path,
-    sample_rows: int,
-) -> tuple[DatasetProfile | None, SourceRegistry | None]:
-    """Load exactly one source type into DuckDB, then run the shared profiler."""
-    try:
-        if uploads:
-            return profile_uploads(uploads, workdir, sample_rows)
-        if active_demo:
-            st.success(f"{t['demo_loaded']}: {active_demo}")
-            return profile_demo(active_demo, sample_rows)
-        return None, None
-    except Exception as exc:  # pragma: no cover - Streamlit surface
-        st.error(f"Could not profile source data: {exc}")
-        return None, None
-
-
-def profile_uploads(uploads: list[Any], workdir: Path, sample_rows: int) -> tuple[DatasetProfile, SourceRegistry]:
-    """Persist Streamlit uploads temporarily because DuckDB readers need paths."""
-    upload_dir = workdir / "uploads"
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    saved_paths = []
-    for upload in uploads:
-        target = upload_dir / upload.name
-        target.write_bytes(upload.getbuffer())
-        saved_paths.append(target)
-    conn, registry = ingest_files(saved_paths)
-    return profile_duckdb(conn, registry, sample_rows=sample_rows), registry
-
-
-def profile_demo(active_demo: str, sample_rows: int) -> tuple[DatasetProfile, SourceRegistry]:
-    """Load one of the small local CSV scenarios used for demos and smoke tests."""
-    conn, registry = ingest_files(sorted(DEMO_SCENARIOS[active_demo].glob("*.csv")))
-    return profile_duckdb(conn, registry, sample_rows=sample_rows), registry
-
-
-def render_profile(profile: DatasetProfile, sample_rows: int, t: dict[str, str]) -> None:
-    """Show table, column, sample, and relationship counts before modelling."""
-    st.subheader(t["detected"])
-    metric_cols = st.columns(3)
-    metric_cols[0].metric(t["tables"], len(profile.tables))
-    metric_cols[1].metric(t["relationships"], len(profile.relationships))
-    metric_cols[2].metric(t["profile_depth"], f"{sample_rows} rows")
-
-    for table in profile.tables:
-        with st.expander(f"{table.name} ({table.row_count} {t['rows']})", expanded=len(profile.tables) <= 3):
-            st.dataframe(
-                [
-                    {
-                        "column": col.name,
-                        "type": col.data_type,
-                        "null_rate": round(col.null_rate, 4),
-                        "distinct": col.distinct_count,
-                        "unique_ratio": round(col.unique_ratio, 4),
-                        "candidate_key": col.is_candidate_key,
-                        "identifier": col.is_identifier,
-                        "numeric": col.is_numeric,
-                        "temporal": col.is_temporal,
-                        "sample_values": ", ".join(map(str, col.sample_values[:3])),
-                    }
-                    for col in table.columns
-                ],
-                use_container_width=True,
-                hide_index=True,
-            )
-            if table.sample_rows:
-                st.dataframe(table.sample_rows, use_container_width=True)
-
-
-def maybe_generate_model(
-    profile: DatasetProfile,
-    registry: SourceRegistry,
-    t: dict[str, str],
-    use_ai: bool,
-    ai_config: AIProviderConfig,
-) -> None:
-    """Run deterministic modelling first, then optional AI refinement, then package artifacts."""
-    if not st.button(t["generate"], type="primary"):
-        return
-    with st.spinner(t["spinner"]):
-        fallback = deterministic_model_plan(profile)
-        baseline = fallback.model_copy(deep=True)
-        plan = generate_model_plan(
-            profile,
-            fallback=fallback,
-            enabled=use_ai,
-            provider_config=ai_config,
-            output_language="English",
-        )
-        zip_bytes, artifact = build_artifact_zip(plan, profile, registry)
-        st.session_state["plan"] = plan
-        st.session_state["fallback_plan"] = baseline
-        st.session_state["artifact"] = artifact
-        st.session_state["zip_bytes"] = zip_bytes
-
-
-def render_generated_outputs(t: dict[str, str]) -> None:
-    """Display the model plan, Mermaid diagrams, ZIP download, and generated file list."""
-    if "plan" not in st.session_state:
-        return
-
-    plan = st.session_state["plan"]
-    artifact = st.session_state["artifact"]
-    st.subheader(t["generated"])
-    if plan.generation_method == "ai":
-        st.success(t["ai_used"])
-        st.caption(t["ai_used_detail"].format(provider=plan.ai_provider, model=plan.ai_model))
-        fallback = st.session_state.get("fallback_plan")
-        with st.expander(t["ai_verification"], expanded=True):
-            st.write(f"{t['response_id']}: `{plan.ai_response_id or 'unavailable'}`")
-            st.write(
-                f"{t['token_usage']}: "
-                f"{plan.ai_prompt_tokens or 0} prompt + {plan.ai_completion_tokens or 0} completion"
-            )
-            if fallback:
-                st.write(t["confidence_change"].format(before=fallback.confidence, after=plan.confidence))
-                changed = _changed_plan_sections(fallback, plan)
-                st.write(f"{t['changed_sections']}: {', '.join(changed)}" if changed else t["no_changed_sections"])
+    source_key = scenario
+    if uploads:
+        files = tuple((upload.name, upload.getvalue()) for upload in uploads)
+        digest = hashlib.sha256(b"".join(name.encode() + data for name, data in files)).hexdigest()
+        source_key = f"upload:{digest}"
+        with st.spinner(tr("loading")):
+            loaded = load_uploads(digest, files, options["sample_rows"])
+        st.caption(tr("uploads_active"))
+        scenario = None
     else:
-        st.warning(t["ai_not_used"])
-        detail_key = "ai_fallback_detail" if plan.ai_error else "ai_disabled_detail"
-        st.caption(t[detail_key])
-        if plan.ai_error:
-            st.caption(f"{t['ai_error']}: {plan.ai_error}")
-    rationale = t["deterministic_rationale"] if plan.generation_method == "deterministic" else plan.rationale
-    st.write(rationale)
-    with st.expander(t["confidence_details"]):
-        st.write(t["confidence_score"].format(score=plan.confidence))
+        folder = SCENARIOS[scenario][2]
+        if not any((ROOT / folder).glob("*.csv")):
+            st.warning(tr("missing_public"))
+            return None
+        with st.spinner(tr("loading")):
+            loaded = load_folder(folder, options["sample_rows"])
+
+    # A new source or a new AI setting invalidates the generated model.
+    signature = json.dumps({"source": source_key, **{k: v for k, v in options.items() if k != "api_key"}}, sort_keys=True)
+    if st.session_state.get("signature") != signature:
+        st.session_state["signature"] = signature
+        clear_model()
+    conn, registry, profile = loaded
+    return {"conn": conn, "registry": registry, "profile": profile, "scenario": scenario}
+
+
+def step_bar(done: list[bool]) -> None:
+    """Pipeline indicator: done steps in colour, pending in grey."""
+    chips = []
+    for i, name in enumerate(tr("steps")):
+        cls = "done" if done[i] else "todo"
+        chips.append(f'<span class="step {cls}">{i + 1}. {html.escape(name)}</span>')
+    st.markdown('<div class="steps">' + '<span class="arrow">→</span>'.join(chips) + "</div>", unsafe_allow_html=True)
+
+
+# --------------------------------------------------------------------------- step 2: profile
+
+
+def column_role(col) -> str:
+    if col.is_candidate_key:
+        return label(ROLE_LABELS["key"])
+    if col.is_identifier:
+        return label(ROLE_LABELS["id"])
+    if col.is_temporal:
+        return label(ROLE_LABELS["date"])
+    if col.is_numeric:
+        return label(ROLE_LABELS["number"])
+    return label(ROLE_LABELS["text"])
+
+
+def profile_tab(profile: DatasetProfile) -> None:
+    cols = st.columns(4)
+    cols[0].metric(tr("tables"), len(profile.tables))
+    cols[1].metric(tr("rows"), f"{sum(t.row_count for t in profile.tables):,}".replace(",", "."))
+    cols[2].metric(tr("columns"), sum(len(t.columns) for t in profile.tables))
+    cols[3].metric(tr("relationships"), len(profile.relationships))
+
+    st.markdown(f"**{tr('relationships')}**")
+    st.caption(tr("rel_note"))
+    if profile.relationships:
         st.dataframe(
             [
                 {
-                    t["component"]: t["confidence_components"].get(name, name),
-                    t["score"]: f"{score:.1%}",
-                    t["weight"]: f"{CONFIDENCE_WEIGHTS[name]:.0%}",
+                    "de": f"{r.from_table}.{r.from_column}",
+                    "para": f"{r.to_table}.{r.to_column}",
+                    "confiança": f"{r.confidence:.0%}",
                 }
-                for name, score in plan.confidence_breakdown.items()
+                for r in profile.relationships
             ],
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
-    st.json(model_to_dict(plan), expanded=False)
-
-    st.subheader(t["diagram"])
-    if "diagram_compact.mmd" in artifact.files:
-        st.code(artifact.files["diagram_compact.mmd"], language="mermaid")
-        with st.expander(t["full_diagram"]):
-            st.code(artifact.diagram, language="mermaid")
     else:
-        st.code(artifact.diagram, language="mermaid")
+        st.info(tr("no_rel"))
 
-    st.subheader(t["dbt_project"])
-    st.download_button(
-        t["download"],
-        data=st.session_state["zip_bytes"],
-        file_name="dw_ai_dbt_project.zip",
-        mime="application/zip",
-    )
-    st.dataframe(
-        [{"path": path, "bytes": len(content.encode("utf-8"))} for path, content in artifact.files.items()],
-        hide_index=True,
-        use_container_width=True,
+    for table in profile.tables:
+        with st.expander(f"{table.name} · {table.row_count:,} ".replace(",", ".") + label(("linhas", "rows"))):
+            st.dataframe(
+                [
+                    {
+                        label(("coluna", "column")): col.name,
+                        label(("tipo", "type")): col.data_type,
+                        tr("role"): column_role(col),
+                        label(("% vazios", "% null")): f"{col.null_rate:.0%}",
+                        label(("distintos", "distinct")): col.distinct_count,
+                        label(("amostra", "sample")): ", ".join(map(str, col.sample_values[:3])),
+                    }
+                    for col in table.columns
+                ],
+                hide_index=True,
+                width="stretch",
+            )
+
+
+# --------------------------------------------------------------------------- step 3: model
+
+
+def build_model(ctx: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
+    """Rules first; then the AI proposal (saved or live); then the guard picks the plan."""
+    profile = ctx["profile"]
+    rules = deterministic_model_plan(profile)
+    rules.generation_method = "deterministic"
+    proposal: ModelPlan | None = None
+    ai_error: str | None = None
+
+    if options["mode"] == 1 and ctx["scenario"]:
+        path = RESULTS / SAVED_ARMS[options["arm"]] / "planos" / ctx["scenario"] / f"ia_{options['run']}.resposta.json"
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        provider = "claude-cli" if "claude" in SAVED_ARMS[options["arm"]] else "nous"
+        config = AIProviderConfig(provider=provider, model=saved.get("model"), kimball_guidance=bool(saved.get("kimball_guidance")))
+        candidate = plan_from_content(saved["content"], profile, rules.model_copy(deep=True), config, saved, guard=False)
+    elif options["mode"] == 2:
+        model = options["model"]
+        config = AIProviderConfig(
+            provider=options["provider"],
+            api_key=options.get("api_key") or None,
+            model=model,
+            temperature=None if "gpt-6" in model else 0.1,
+            kimball_guidance=options["guidance"],
+        )
+        candidate = generate_model_plan(profile, rules.model_copy(deep=True), True, config, guard=False)
+    else:
+        candidate = None
+
+    if candidate is not None:
+        if candidate.generation_method == "ai":
+            proposal = candidate
+        else:
+            ai_error = candidate.ai_error or "?"
+
+    errors = blocking_plan_errors(proposal, profile) if proposal else []
+    if proposal and (not errors or not options.get("guard", True)):
+        final, status = proposal, ("unguarded" if errors else "ai")
+    else:
+        final = rules
+        status = "guard" if proposal else ("failed" if ai_error else "rules")
+    zip_bytes, bundle = build_artifact_zip(final, profile, ctx["registry"])
+    return {
+        "rules": rules,
+        "proposal": proposal,
+        "final": final,
+        "status": status,
+        "errors": errors,
+        "ai_error": ai_error,
+        "zip": zip_bytes,
+        "bundle": bundle,
+    }
+
+
+def plan_items(plan: ModelPlan) -> dict[str, set[str]]:
+    """Plan elements identified by source table and column, as in the evaluation."""
+    dims = {d.name: d for d in plan.dimensions if not is_date_dimension(d.name, d.source_table)}
+    fact_tables = {f.source_table for f in plan.facts}
+
+    def dim_id(name: str) -> str:
+        # A dimension of its own table is that table; one derived from columns of a
+        # fact table (payment type, order status) is the table plus its key column.
+        d = dims.get(name)
+        if d is None:
+            return name
+        if d.source_table in fact_tables or not d.source_table:
+            columns = sorted(d.columns)
+            key = d.natural_key or (columns[0] + (f" +{len(columns) - 1}" if len(columns) > 1 else "") if columns else "?")
+            return f"{d.source_table or '?'}.{key}"
+        return d.source_table
+
+    items: dict[str, set[str]] = {k: set() for k in ("facts", "dimensions", "measures", "links", "dates", "degenerate", "additivity")}
+    for name in dims:
+        items["dimensions"].add(dim_id(name))
+    for f in plan.facts:
+        t = f.source_table
+        items["facts"].add(t)
+        items["measures"] |= {f"{t}.{m}" for m in f.measures}
+        items["links"] |= {f"{t}.{r.source_column} → {dim_id(r.dimension)}" for r in f.dimensions}
+        items["dates"] |= {f"{t}.{c}" for c in f.date_columns}
+        items["degenerate"] |= {f"{t}.{c}" for c in f.degenerate_dimensions}
+        items["additivity"] |= {f"{t}.{m}|{a}" for m, a in f.measure_additivity.items() if m in f.measures}
+    return items
+
+
+def changes_table(rules: ModelPlan, proposal: ModelPlan) -> list[dict[str, Any]]:
+    """One row per item the AI added or removed, grouped by element."""
+    before, after = plan_items(rules), plan_items(proposal)
+    rows = []
+    old = dict(item.split("|") for item in before.pop("additivity"))
+    new = dict(item.split("|") for item in after.pop("additivity"))
+    for key in before:
+        for sign, items in (("+", sorted(after[key] - before[key])), ("−", sorted(before[key] - after[key]))):
+            for item in items:
+                rows.append(
+                    {
+                        label(("elemento", "element")): tr(key),
+                        label(("mudança", "change")): f"{sign} {tr('added') if sign == '+' else tr('removed')}",
+                        "item": item,
+                    }
+                )
+    for measure in sorted(set(old) & set(new)):
+        if old[measure] != new[measure]:
+            rows.append(
+                {
+                    label(("elemento", "element")): tr("additivity"),
+                    label(("mudança", "change")): label(("≠ Reclassificou", "≠ Reclassified")),
+                    "item": f"{measure}: {label(ADDITIVITY[old[measure]])} → {label(ADDITIVITY[new[measure]])}",
+                }
+            )
+    return rows
+
+
+def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
+    if options["mode"] == 1 and not ctx["scenario"]:
+        st.info(label(("A resposta salva só existe para os cenários de demonstração.", "Saved answers exist only for the demo scenarios.")))
+    if st.button(tr("generate"), type="primary"):
+        with st.spinner(tr("generating")):
+            st.session_state["result"] = build_model(ctx, options)
+        st.session_state.pop("execution", None)
+    result = st.session_state.get("result")
+    if not result:
+        return
+
+    proposal, status = result["proposal"], result["status"]
+    model_name = proposal.ai_model if proposal else ""
+    message = tr(f"status_{status}").format(model=model_name)
+    {"ai": st.success, "rules": st.info, "guard": st.warning, "unguarded": st.error, "failed": st.warning}[status](message)
+    if result["ai_error"]:
+        st.caption(result["ai_error"])
+    if result["errors"]:
+        with st.expander(tr("guard_errors"), expanded=status == "guard"):
+            st.dataframe(result["errors"], hide_index=True, width="stretch")
+
+    final = result["final"]
+    items = plan_items(final)
+    cols = st.columns(6)
+    for col, key in zip(cols, ("facts", "dimensions", "measures", "links", "dates", "degenerate")):
+        delta = None
+        if proposal and final is proposal:
+            delta = len(items[key]) - len(plan_items(result["rules"])[key])
+        col.metric(tr(key), len(items[key]), delta=f"{delta:+d} vs. {tr('rules').lower()}" if delta else None, delta_color="off")
+
+    if proposal:
+        st.markdown(f"#### {tr('changes_title')}")
+        st.caption(tr("changes_caption"))
+        changes = changes_table(result["rules"], proposal)
+        if changes:
+            st.dataframe(changes, hide_index=True, width="stretch", height=min(38 + 35 * len(changes), 420))
+        else:
+            st.info(label(("A IA manteve o plano das regras.", "The AI kept the rule-based plan.")))
+        if proposal.ai_prompt_tokens:
+            st.caption(f"{tr('tokens')}: {proposal.ai_prompt_tokens} + {proposal.ai_completion_tokens or 0} · {proposal.ai_response_id or ''}")
+
+    choices = {tr("plan_final"): final, tr("plan_rules"): result["rules"]}
+    if proposal and proposal is not final:
+        choices[tr("plan_ai")] = proposal
+    shown = choices[st.radio(tr("view_plan"), list(choices), horizontal=True)]
+
+    st.markdown(f"**{tr('star')}**")
+    mermaid(star_diagram(shown), height=max(280, 58 * (len(shown.dimensions) + 1) + 20))
+    columns = st.columns(2)
+    for i, fact in enumerate(shown.facts):
+        with columns[i % 2]:
+            fact_card(fact, shown)
+    with st.expander(tr("er")):
+        mermaid(build_mermaid_diagram(shown), height=800)
+    with st.expander(tr("rationale")):
+        st.write(shown.rationale or "–")
+        for line in shown.assumptions + shown.unresolved_questions:
+            st.markdown(f"- {line}")
+
+
+def fact_card(fact, plan: ModelPlan) -> None:
+    with st.container(border=True):
+        st.markdown(f"**{fact.name}** · {tr('source')}: `{fact.source_table}`")
+        st.caption(f"{tr('grain')}: {fact.grain}")
+        if fact.measures:
+            st.dataframe(
+                [
+                    {
+                        tr("measures"): m,
+                        tr("additivity"): label(ADDITIVITY.get(fact.measure_additivity.get(m, ""), ("–", "–"))),
+                    }
+                    for m in fact.measures
+                ],
+                hide_index=True,
+                width="stretch",
+            )
+        lines = []
+        if fact.dimensions:
+            lines.append(f"**{tr('links')}:** " + ", ".join(f"`{r.source_column}` → {r.dimension}" for r in fact.dimensions))
+        if fact.date_columns:
+            lines.append(f"**{tr('dates')}:** " + ", ".join(f"`{c}`" for c in fact.date_columns))
+        if fact.degenerate_dimensions:
+            lines.append(f"**{tr('degenerate')}:** " + ", ".join(f"`{c}`" for c in fact.degenerate_dimensions))
+        st.markdown("  \n".join(lines) or "–")
+
+
+def _safe(text: str) -> str:
+    return text.replace('"', "'").replace("<", "(").replace(">", ")")
+
+
+def star_diagram(plan: ModelPlan) -> str:
+    """Star schema overview: facts with measures and dates, dimensions with their keys."""
+    lines = [
+        "flowchart LR",
+        "classDef fact fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#1f2937",
+        "classDef dim fill:#dbeafe,stroke:#1d4ed8,color:#0f172a",
+        "classDef date fill:#dcfce7,stroke:#15803d,color:#052e16",
+    ]
+    dims = {d.name: d for d in plan.dimensions}
+    for fact in plan.facts:
+        measures = ", ".join(fact.measures[:3]) + (f" +{len(fact.measures) - 3}" if len(fact.measures) > 3 else "")
+        lines.append(f'{fact.name}["<b>{fact.name}</b><br/>{_safe(measures or "–")}"]:::fact')
+        for name in sorted({r.dimension for r in fact.dimensions}):
+            d = dims.get(name)
+            key = d.natural_key if d and d.natural_key else (", ".join(d.columns[:2]) if d else "?")
+            lines.append(f'{name}["{name}<br/><i>{_safe(key or "")}</i>"]:::dim')
+            lines.append(f"{name} --- {fact.name}")
+        if plan.date_dimension and fact.date_columns:
+            lines.append('dim_date["dim_date"]:::date')
+            lines.append(f'dim_date -. "{_safe(", ".join(fact.date_columns))}" .- {fact.name}')
+    for d in plan.dimensions:
+        if not any(r.dimension == d.name for f in plan.facts for r in f.dimensions):
+            lines.append(f'{d.name}["{d.name}<br/><i>{_safe(d.natural_key or "")}</i>"]:::dim')
+    return "\n".join(lines)
+
+
+def mermaid(code: str, height: int) -> None:
+    components.html(
+        f"""
+        <div class="mermaid">{html.escape(code)}</div>
+        <script type="module">
+          import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
+          mermaid.initialize({{ startOnLoad: true, securityLevel: "loose", theme: "neutral",
+                                themeVariables: {{ fontSize: "13px" }},
+                                flowchart: {{ htmlLabels: true, useMaxWidth: false, nodeSpacing: 14, rankSpacing: 140 }},
+                                er: {{ useMaxWidth: true }} }});
+        </script>
+        """,
+        height=height,
+        scrolling=True,
     )
 
 
-def _changed_plan_sections(fallback: Any, plan: Any) -> list[str]:
-    """List semantic fields changed by the provider, excluding execution metadata."""
-    fallback_data = model_to_dict(fallback)
-    plan_data = model_to_dict(plan)
-    fields = (
-        "facts",
-        "dimensions",
-        "date_dimension",
-        "assumptions",
-        "unresolved_questions",
-        "confidence",
-        "rationale",
+# --------------------------------------------------------------------------- step 4: validation
+
+
+def validation_tab(ctx: dict[str, Any]) -> None:
+    result = st.session_state.get("result")
+    if not result:
+        st.info(tr("need_model"))
+        return
+    final, bundle = result["final"], result["bundle"]
+    st.markdown(f"**{tr('plan_checks')}**")
+    issues = plan_checks(final, ctx["profile"]) + date_link_checks(final, bundle)
+    if issues:
+        st.dataframe(issues, hide_index=True, width="stretch")
+    else:
+        st.success(tr("no_issues"))
+
+    st.caption(tr("run_help"))
+    if st.button(tr("run"), type="primary"):
+        with st.spinner("DuckDB..."):
+            st.session_state["execution"] = execute_bundle(bundle, ctx["conn"])
+    execution = st.session_state.get("execution")
+    if not execution:
+        return
+    cols = st.columns(4)
+    cols[0].metric(tr("models_ok"), f"{execution['modelos_ok']}/{execution['modelos_total']}")
+    cols[1].metric(tr("tests_ok"), f"{execution['testes_ok']}/{execution['testes_total']}")
+    cols[2].metric(tr("fanout"), len(execution["fanout"]))
+    cols[3].metric(tr("exec_errors"), len(execution["erros_execucao"]))
+    clean = (
+        execution["modelos_ok"] == execution["modelos_total"]
+        and execution["testes_ok"] == execution["testes_total"]
+        and not execution["fanout"]
     )
-    return [field for field in fields if fallback_data.get(field) != plan_data.get(field)]
+    if clean:
+        st.success(tr("all_ok"))
+    if execution["erros_execucao"]:
+        st.markdown(f"**{tr('exec_errors')}**")
+        st.dataframe([{"modelo": k, "erro": v} for k, v in execution["erros_execucao"].items()], hide_index=True, width="stretch")
+    if execution["testes_falhos"]:
+        st.markdown(f"**{tr('failed_tests')}**")
+        st.dataframe(execution["testes_falhos"], hide_index=True, width="stretch")
+    if execution["fanout"]:
+        st.dataframe(execution["fanout"], hide_index=True, width="stretch")
+
+
+# --------------------------------------------------------------------------- step 5: dbt project
+
+
+def dbt_tab() -> None:
+    result = st.session_state.get("result")
+    if not result:
+        st.info(tr("need_model"))
+        return
+    files = result["bundle"].files
+    st.download_button(tr("download"), data=result["zip"], file_name="dw_ai_dbt_project.zip", mime="application/zip", type="primary")
+    left, right = st.columns([1, 2])
+    with left:
+        st.dataframe(
+            [{tr("file"): path, "bytes": len(content.encode("utf-8"))} for path, content in sorted(files.items())],
+            hide_index=True,
+            width="stretch",
+            height=420,
+        )
+    with right:
+        path = st.selectbox(tr("file"), sorted(files), index=sorted(files).index(next((p for p in sorted(files) if "/marts/fct_" in p), sorted(files)[0])))
+        language = "sql" if path.endswith(".sql") else ("yaml" if path.endswith((".yml", ".yaml")) else None)
+        st.code(files[path], language=language)
+
+
+# --------------------------------------------------------------------------- page
+
+
+STYLE = """
+<style>
+.steps { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin:.2rem 0 1rem; }
+.step { padding:.25rem .7rem; border-radius:999px; font-size:.85rem; font-weight:600; }
+.step.done { background:#1d4ed8; color:#fff; }
+.step.todo { background:#e5e7eb; color:#6b7280; }
+.arrow { color:#9ca3af; }
+div[data-testid="stMetricValue"] { font-size:1.6rem; }
+</style>
+"""
 
 
 def main() -> None:
-    """Coordinate the full interactive workflow from source choice to artifact download."""
-    st.set_page_config(page_title="DW-AI", page_icon="DW", layout="wide")
-    t, sample_rows, use_ai, ai_config = sidebar_config()
-    st.title(t["title"])
-    st.caption(t["caption"])
+    st.set_page_config(page_title="DW-AI", page_icon="🧊", layout="wide")
+    st.markdown(STYLE, unsafe_allow_html=True)
+    options = sidebar()
+    st.title("DW-AI")
+    st.caption(tr("caption"))
 
-    with tempfile.TemporaryDirectory(prefix="dw_ai_") as tmp:
-        uploads, active_demo = render_source_inputs(t)
-        profile, registry = profile_selected_source(t, uploads, active_demo, Path(tmp), sample_rows)
+    ctx = source_step(options)
+    bar = st.empty()
+    if ctx is None:
+        with bar:
+            step_bar([False] * 5)
+        return
 
-    if profile and registry:
-        render_profile(profile, sample_rows, t)
-        maybe_generate_model(profile, registry, t, use_ai, ai_config)
-    render_generated_outputs(t)
+    names = tr("steps")[1:]
+    profile_t, model_t, validation_t, dbt_t = st.tabs([f"{i + 2}. {n}" for i, n in enumerate(names)])
+    with profile_t:
+        profile_tab(ctx["profile"])
+    with model_t:
+        model_tab(ctx, options)
+    with validation_t:
+        validation_tab(ctx)
+    with dbt_t:
+        dbt_tab()
+    # Drawn last so a click in this run (generate, execute) is already reflected.
+    result = bool(st.session_state.get("result"))
+    with bar:
+        step_bar([True, True, result, bool(st.session_state.get("execution")), result])
 
 
 if __name__ == "__main__":

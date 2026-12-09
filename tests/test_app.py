@@ -1,0 +1,41 @@
+"""Smoke test of the Streamlit interface (v0.2.0): every step runs without errors."""
+
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _app() -> AppTest:
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=300)
+    at.run()
+    return at
+
+
+def _click(at: AppTest, prefix: str) -> None:
+    next(b for b in at.button if b.label.startswith(prefix)).click().run()
+
+
+@pytest.mark.parametrize("scenario", ["varejo", "universidade", "saude"])
+def test_saved_answer_runs_end_to_end(scenario):
+    at = _app()
+    next(s for s in at.selectbox if s.label == "Cenário de demonstração").set_value(scenario).run()
+    _click(at, "Gerar modelo dimensional")
+    _click(at, "Executar o projeto dbt")
+    assert not at.exception
+    assert any(a.value.startswith("Plano da IA") or a.value.startswith("A trava") for a in [*at.success, *at.warning])
+    models = next(m for m in at.metric if m.label == "Modelos criados").value
+    built, total = models.split("/")
+    assert built == total
+
+
+def test_rules_only_mode_in_english():
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=300)
+    at.session_state["lang_choice"] = "English"  # language switches rebuild the labelled widgets
+    at.run()
+    next(r for r in at.radio if r.label == "AI refinement").set_value("Off (rules only)").run()
+    _click(at, "Generate dimensional model")
+    assert not at.exception
+    assert any("Rule-based plan" in a.value for a in at.info)
