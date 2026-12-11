@@ -17,7 +17,14 @@ import hashlib
 import html
 import json
 import tempfile
+import threading
 from pathlib import Path
+
+# Streamlit runs each script rerun in a secondary thread. On macOS those threads get a
+# 512 KB stack, too small for the pandas/pyarrow conversion behind st.dataframe after a
+# model is generated, and the server dies with a segmentation fault. A larger stack for
+# the threads created from here on avoids it (Linux already defaults to 8 MB).
+threading.stack_size(64 * 1024 * 1024)
 from typing import Any
 
 import streamlit as st
