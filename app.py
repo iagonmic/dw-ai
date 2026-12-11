@@ -38,7 +38,7 @@ from dw_ai.diagram import build_mermaid_diagram
 from dw_ai.execution import date_link_checks, execute_bundle
 from dw_ai.ingestion import SUPPORTED_FILE_SUFFIXES, ingest_files
 from dw_ai.modelling import deterministic_model_plan
-from dw_ai.models import DatasetProfile, ModelPlan
+from dw_ai.models import DatasetProfile, DimensionModel, DimensionRef, FactModel, ModelPlan
 from dw_ai.profiling import profile_duckdb
 from dw_ai.validation import blocking_plan_errors, is_date_dimension, plan_checks
 from evaluation.scoring import load_reference, reference_items, score_plan
@@ -165,7 +165,6 @@ TEXT = {
     "dates": ("Papéis de data", "Date roles"),
     "degenerate": ("Degeneradas", "Degenerate"),
     "additivity": ("Aditividade", "Additivity"),
-    "changes_title": ("O que a IA mudou em relação às regras", "What the AI changed compared with the rules"),
     "changes_caption": (
         "Comparação pela tabela e coluna de origem, nunca pelo nome gerado.",
         "Compared by source table and column, never by the generated name.",
@@ -193,7 +192,6 @@ TEXT = {
         "Abaixo de cada número, a variação do F1 contra o gabarito do cenário em relação às regras: verde melhorou, vermelho piorou. F1 médio: regras {rules}, este plano {plan}.",
         "Below each number, the change in F1 against the scenario answer key relative to the rules: green improved, red got worse. Mean F1: rules {rules}, this plan {plan}.",
     ),
-    "key_title": ("Comparação com o gabarito", "Comparison with the answer key"),
     "key_caption": (
         "Cada item do gabarito do cenário, das regras e deste plano, casado pela tabela e coluna de origem como na avaliação. Verde: concorda com o gabarito. Vermelho: sobrou (não está no gabarito) ou faltou (está no gabarito). Gabarito completo, com as justificativas: `evaluation/reference/{scenario}.yaml` no repositório.",
         "Every item of the scenario answer key, the rules and this plan, matched by source table and column as in the evaluation. Green: agrees with the key. Red: extra (not in the key) or missing (in the key). Full answer key, with the reasoning: `evaluation/reference/{scenario}.yaml` in the repository.",
@@ -211,6 +209,15 @@ TEXT = {
     "plan_final": ("Usado no projeto", "Used in the project"),
     "plan_rules": ("Das regras", "Rule-based"),
     "plan_ai": ("Proposta da IA", "AI proposal"),
+    "plan_key": ("Gabarito do cenário", "Scenario answer key"),
+    "plan_title": ("Plano dimensional", "Dimensional plan"),
+    "key_plan_caption": (
+        "Modelo de referência elaborado pelo autor pelos quatro passos de Kimball, antes de qualquer execução do DW-AI, e usado como gabarito na avaliação. Arquivo completo: `evaluation/reference/{scenario}.yaml`.",
+        "Reference model written by the author with Kimball's four steps, before any DW-AI run, and used as the answer key in the evaluation. Full file: `evaluation/reference/{scenario}.yaml`.",
+    ),
+    "compare_title": ("Como o plano usado se compara", "How the plan in use compares"),
+    "tab_key": ("Gabarito item a item", "Answer key item by item"),
+    "tab_changes": ("O que a IA mudou", "What the AI changed"),
     "grain": ("Grão", "Grain"),
     "source": ("origem", "source"),
     "star": ("Esquema estrela", "Star schema"),
@@ -592,6 +599,63 @@ def score_against_reference(scenario: str | None, rules: ModelPlan, final: Model
     }
 
 
+ADDITIVITY_KEY = {"aditiva": "additive", "semi_aditiva": "semi_additive", "nao_aditiva": "non_additive"}
+
+
+@st.cache_data(show_spinner=False)
+def reference_plan(scenario: str) -> ModelPlan | None:
+    """The scenario's answer key as a plan, so it is drawn like the other plans."""
+    import yaml
+
+    path = ROOT / "evaluation" / "reference" / f"{scenario}.yaml"
+    if not path.exists():
+        return None
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    as_list = lambda value: value if isinstance(value, list) else ([value] if value else [])
+    facts, notes = [], []
+    for fact in raw["facts"]:
+        name = f"fct_{fact['id']}"
+        measures = [m["column"] for m in fact.get("measures", [])]
+        facts.append(
+            FactModel(
+                name=name,
+                source_table=fact["source_table"],
+                grain=fact.get("grain", ""),
+                measures=measures,
+                measure_additivity={m["column"]: ADDITIVITY_KEY.get(m.get("additivity"), "additive") for m in fact.get("measures", [])},
+                degenerate_dimensions=as_list(fact.get("degenerate_dimensions")),
+                dimensions=[DimensionRef(dimension=f"dim_{link['dimension']}", source_column=", ".join(as_list(link["via"]))) for link in fact.get("dimensions", [])],
+                date_columns=[d["column"] for d in fact.get("dates", [])],
+            )
+        )
+        if fact.get("justification"):
+            notes.append(f"**{name}**: {' '.join(str(fact['justification']).split())}")
+    dimensions = []
+    for dim in raw["dimensions"]:
+        name = f"dim_{dim['id']}"
+        dimensions.append(
+            DimensionModel(
+                name=name,
+                source_table=dim.get("source_table"),
+                natural_key=", ".join(as_list(dim.get("natural_key"))) or None,
+                surrogate_key=f"{dim['id']}_key",
+                columns=as_list(dim.get("columns")),
+            )
+        )
+        if dim.get("justification"):
+            notes.append(f"**{name}**: {' '.join(str(dim['justification']).split())}")
+    date = raw.get("date_dimension") or {}
+    if date.get("justification"):
+        notes.append(f"**dim_date**: {' '.join(str(date['justification']).split())}")
+    return ModelPlan(
+        facts=facts,
+        dimensions=dimensions,
+        date_dimension=bool(date.get("required")),
+        rationale=f"{label(('Processo de negócio', 'Business process'))}: {raw.get('business_process', '–')}.",
+        assumptions=notes,
+    )
+
+
 def readable_item(category: str, item: tuple) -> str:
     """Item key of the evaluation (source table and column, answer-key dimension id) in plain text."""
     def name(value: str) -> str:
@@ -614,7 +678,6 @@ def answer_key_section(result: dict[str, Any], scenario: str) -> None:
     items = result["scores"]["items"]
     cols = tr("key_cols")
     yes, extra, missing, no = tr("key_marks")
-    st.markdown(f"#### {tr('key_title')}")
     st.caption(tr("key_caption").format(scenario=scenario))
     only_diff = st.toggle(tr("key_only_diff"), value=False)
     rows = []
@@ -723,9 +786,75 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
             st.dataframe(result["errors"], hide_index=True, width="stretch")
 
     final = result["final"]
+    key_plan = reference_plan(ctx["scenario"]) if ctx["scenario"] else None
+    plan_view(ctx, result, key_plan)
+
+    st.divider()
+    st.markdown(f"### {tr('compare_title')}")
+    scores = result.get("scores") if proposal and final is proposal else None
+    metric_cards(result, scores)
+
+    tabs = []
+    if scores:
+        tabs.append(("key", tr("tab_key")))
+    if proposal:
+        tabs.append(("changes", tr("tab_changes")))
+    if result.get("messages"):
+        kind = tr("prompt_guided") if result["guidance"] else tr("prompt_base")
+        tabs.append(("prompt", f"{tr('prompt_title')} ({kind})"))
+    for (kind, _), tab in zip(tabs, st.tabs([name for _, name in tabs]) if tabs else []):
+        with tab:
+            if kind == "key":
+                answer_key_section(result, ctx["scenario"])
+            elif kind == "changes":
+                st.caption(tr("changes_caption"))
+                changes = changes_table(result["rules"], proposal)
+                if changes:
+                    st.dataframe(changes, hide_index=True, width="stretch", height=min(38 + 35 * len(changes), 420))
+                else:
+                    st.info(label(("A IA manteve o plano das regras.", "The AI kept the rule-based plan.")))
+                if proposal.ai_prompt_tokens:
+                    st.caption(f"{tr('tokens')}: {proposal.ai_prompt_tokens} + {proposal.ai_completion_tokens or 0}. ID: {proposal.ai_response_id or '-'}")
+            else:
+                prompt_section(result["messages"], result["guidance"])
+
+
+def plan_view(ctx: dict[str, Any], result: dict[str, Any], key_plan: ModelPlan | None) -> None:
+    """The main output: the chosen plan as a star schema, fact cards, ER diagram and rationale."""
+    final, proposal = result["final"], result["proposal"]
+    st.markdown(f"### {tr('plan_title')}")
+    choices = {tr("plan_final"): final, tr("plan_rules"): result["rules"]}
+    if proposal and proposal is not final:
+        choices[tr("plan_ai")] = proposal
+    if key_plan is not None:
+        choices[tr("plan_key")] = key_plan
+    shown = choices[st.radio(tr("view_plan"), list(choices), horizontal=True, label_visibility="collapsed")]
+    is_key = shown is key_plan
+    if is_key:
+        st.caption(tr("key_plan_caption").format(scenario=ctx["scenario"]))
+
+    st.markdown(f"**{tr('star')}**")
+    mermaid(star_diagram(shown), height=max(280, 58 * (len(shown.dimensions) + 1) + 20))
+    columns = st.columns(2)
+    for i, fact in enumerate(shown.facts):
+        with columns[i % 2]:
+            fact_card(fact, shown)
+    # A toggle, not an expander: Mermaid cannot measure a diagram inside a collapsed
+    # expander and draws "Syntax error in text" instead of the ER diagram.
+    # The answer key has no generated SQL, so it has no ER diagram of keys.
+    if not is_key and st.toggle(tr("er")):
+        st.caption(tr("er_caption"))
+        mermaid(build_mermaid_diagram(shown, ctx["profile"]), height=900)
+    with st.expander(tr("rationale")):
+        st.write(shown.rationale or "–")
+        for line in shown.assumptions + shown.unresolved_questions:
+            st.markdown(f"- {line}")
+
+
+def metric_cards(result: dict[str, Any], scores: dict[str, Any] | None) -> None:
+    final, proposal = result["final"], result["proposal"]
     items = plan_items(final)
     rule_items = plan_items(result["rules"])
-    scores = result.get("scores") if proposal and final is proposal else None
     cols = st.columns(6)
     for col, key in zip(cols, ("facts", "dimensions", "measures", "links", "dates", "degenerate")):
         help_text = label(TEXT["metric_help"][key])
@@ -743,59 +872,21 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
         col.metric(tr(key), len(items[key]), delta=delta, delta_color=color, help=help_text)
     if scores:
         st.caption(tr("metrics_caption_scored").format(rules=num(scores["rules"]["f1_medio"]), plan=num(scores["final"]["f1_medio"])))
-        answer_key_section(result, ctx["scenario"])
     elif proposal and final is proposal:
         st.caption(tr("metrics_caption_neutral"))
 
-    if proposal:
-        st.markdown(f"#### {tr('changes_title')}")
-        st.caption(tr("changes_caption"))
-        changes = changes_table(result["rules"], proposal)
-        if changes:
-            st.dataframe(changes, hide_index=True, width="stretch", height=min(38 + 35 * len(changes), 420))
-        else:
-            st.info(label(("A IA manteve o plano das regras.", "The AI kept the rule-based plan.")))
-        if proposal.ai_prompt_tokens:
-            st.caption(f"{tr('tokens')}: {proposal.ai_prompt_tokens} + {proposal.ai_completion_tokens or 0}. ID: {proposal.ai_response_id or '-'}")
-
-    if result.get("messages"):
-        prompt_section(result["messages"], result["guidance"])
-
-    choices = {tr("plan_final"): final, tr("plan_rules"): result["rules"]}
-    if proposal and proposal is not final:
-        choices[tr("plan_ai")] = proposal
-    shown = choices[st.radio(tr("view_plan"), list(choices), horizontal=True)]
-
-    st.markdown(f"**{tr('star')}**")
-    mermaid(star_diagram(shown), height=max(280, 58 * (len(shown.dimensions) + 1) + 20))
-    columns = st.columns(2)
-    for i, fact in enumerate(shown.facts):
-        with columns[i % 2]:
-            fact_card(fact, shown)
-    # A toggle, not an expander: Mermaid cannot measure a diagram inside a collapsed
-    # expander and draws "Syntax error in text" instead of the ER diagram.
-    if st.toggle(tr("er")):
-        st.caption(tr("er_caption"))
-        mermaid(build_mermaid_diagram(shown, ctx["profile"]), height=900)
-    with st.expander(tr("rationale")):
-        st.write(shown.rationale or "–")
-        for line in shown.assumptions + shown.unresolved_questions:
-            st.markdown(f"- {line}")
-
 
 def prompt_section(messages: list[dict[str, str]], guidance: bool) -> None:
-    kind = tr("prompt_guided") if guidance else tr("prompt_base")
-    with st.expander(f"{tr('prompt_title')} ({kind})"):
-        st.caption(tr("prompt_caption"))
-        st.markdown(f"**{tr('prompt_system')}**")
-        st.code(SYSTEM_PROMPT_BASE, language="text", wrap_lines=True)
-        if guidance:
-            st.markdown(f"**{tr('prompt_guidance')}**")
-            st.code(MODELLING_GUIDANCE, language="text", wrap_lines=True)
-        # The two parts above are exactly what build_messages joins (checked here, not assumed).
-        assert messages[0]["content"] == SYSTEM_PROMPT_BASE + (" " + MODELLING_GUIDANCE if guidance else "")
-        st.markdown(f"**{tr('prompt_user')}**")
-        st.code(json.dumps(json.loads(messages[1]["content"]), indent=2, ensure_ascii=False), language="json", height=420)
+    st.caption(tr("prompt_caption"))
+    st.markdown(f"**{tr('prompt_system')}**")
+    st.code(SYSTEM_PROMPT_BASE, language="text", wrap_lines=True)
+    if guidance:
+        st.markdown(f"**{tr('prompt_guidance')}**")
+        st.code(MODELLING_GUIDANCE, language="text", wrap_lines=True)
+    # The two parts above are exactly what build_messages joins (checked here, not assumed).
+    assert messages[0]["content"] == SYSTEM_PROMPT_BASE + (" " + MODELLING_GUIDANCE if guidance else "")
+    st.markdown(f"**{tr('prompt_user')}**")
+    st.code(json.dumps(json.loads(messages[1]["content"]), indent=2, ensure_ascii=False), language="json", height=420)
 
 
 def fact_card(fact, plan: ModelPlan) -> None:

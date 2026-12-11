@@ -30,7 +30,7 @@ def test_saved_answer_runs_end_to_end(scenario):
     built, total = models.split("/")
     assert built == total
     # The prompt the AI received is shown, with the rule-based plan inside the user message.
-    assert any(e.label.startswith("Prompt enviado à IA") for e in at.expander)
+    assert any(t.label.startswith("Prompt enviado à IA") for t in at.tabs)
     assert any('"fallback_plan"' in c.value for c in at.code)
     # The prompt choice shows what the evaluation found (guided won 10 of 15 combinations).
     assert any("10 de 15" in c.value for c in at.sidebar.caption)
@@ -52,12 +52,22 @@ def test_metrics_compare_with_the_answer_key():
     assert (table["Este plano"] == "sobrou").any() and (table["Regras"] == "faltou").any()
 
 
+def test_answer_key_can_be_drawn_like_a_plan():
+    at = _app()
+    _click(at, "Gerar modelo dimensional")
+    next(r for r in at.radio if "Gabarito do cenário" in r.options).set_value("Gabarito do cenário").run()
+    assert not at.exception
+    assert any("evaluation/reference/varejo.yaml" in c.value for c in at.caption)
+    assert any("fct_venda_item" in m.value for m in at.markdown)
+    assert not any(t.label == "Diagrama entidade-relacionamento" for t in at.toggle)  # no SQL keys for the key
+
+
 def test_base_prompt_uses_the_base_answers():
     at = _app()
     next(r for r in at.radio if r.label == "Prompt").set_value("Base").run()
     _click(at, "Gerar modelo dimensional")
     assert not at.exception
-    assert any(e.label == "Prompt enviado à IA (prompt base)" for e in at.expander)
+    assert any(t.label == "Prompt enviado à IA (prompt base)" for t in at.tabs)
     assert not any("Kimball rules to apply" in c.value for c in at.code)
 
 
@@ -69,4 +79,4 @@ def test_rules_only_mode_in_english():
     _click(at, "Generate dimensional model")
     assert not at.exception
     assert any("Rule-based plan" in a.value for a in at.info)
-    assert not any(e.label.startswith("Prompt sent") for e in at.expander)  # AI off: no prompt
+    assert not any(t.label.startswith("Prompt sent") for t in at.tabs)  # AI off: no prompt
