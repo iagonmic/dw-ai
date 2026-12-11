@@ -31,7 +31,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from dw_ai import __version__
-from dw_ai.ai_agent import AIProviderConfig, generate_model_plan, plan_from_content
+from dw_ai.ai_agent import NO_KEY_ERROR, AIProviderConfig, generate_model_plan, plan_from_content
 from dw_ai.artifacts import build_artifact_zip
 from dw_ai.diagram import build_mermaid_diagram
 from dw_ai.execution import date_link_checks, execute_bundle
@@ -147,6 +147,7 @@ TEXT = {
         "Trava desligada: o plano da IA ({model}) foi usado mesmo com erros estruturais.",
         "Guard off: the AI plan ({model}) was used despite structural errors.",
     ),
+    "status_nokey": ("Nenhuma chave informada; foi usado o plano das regras.", "No API key provided; the rule-based plan was used."),
     "status_failed": ("A IA não devolveu um plano válido; foi usado o plano das regras.", "The AI did not return a valid plan; the rule-based plan was used."),
     "facts": ("Fatos", "Facts"),
     "dimensions": ("Dimensões", "Dimensions"),
@@ -173,6 +174,10 @@ TEXT = {
     "source": ("origem", "source"),
     "star": ("Esquema estrela", "Star schema"),
     "er": ("Diagrama entidade-relacionamento", "Entity-relationship diagram"),
+    "er_caption": (
+        "As mesmas chaves e colunas dos modelos dbt gerados; cada ligação leva o nome da coluna do fato que a implementa.",
+        "The same keys and columns as the generated dbt models; each link is named after the fact column that implements it.",
+    ),
     "rationale": ("Justificativa e premissas", "Rationale and assumptions"),
     "tokens": ("Tokens", "Tokens"),
     "plan_checks": ("Conferência do plano", "Plan checks"),
@@ -425,6 +430,8 @@ def build_model(ctx: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
     else:
         final = rules
         status = "guard" if proposal else ("failed" if ai_error else "rules")
+        if status == "failed" and ai_error == NO_KEY_ERROR:
+            status, ai_error = "nokey", None
     zip_bytes, bundle = build_artifact_zip(final, profile, ctx["registry"])
     return {
         "rules": rules,
@@ -511,7 +518,7 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
     proposal, status = result["proposal"], result["status"]
     model_name = proposal.ai_model if proposal else ""
     message = tr(f"status_{status}").format(model=model_name)
-    {"ai": st.success, "rules": st.info, "guard": st.warning, "unguarded": st.error, "failed": st.warning}[status](message)
+    {"ai": st.success, "rules": st.info, "guard": st.warning, "unguarded": st.error, "failed": st.warning, "nokey": st.warning}[status](message)
     if result["ai_error"]:
         st.caption(result["ai_error"])
     if result["errors"]:
@@ -549,8 +556,11 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
     for i, fact in enumerate(shown.facts):
         with columns[i % 2]:
             fact_card(fact, shown)
-    with st.expander(tr("er")):
-        mermaid(build_mermaid_diagram(shown), height=800)
+    # A toggle, not an expander: Mermaid cannot measure a diagram inside a collapsed
+    # expander and draws "Syntax error in text" instead of the ER diagram.
+    if st.toggle(tr("er")):
+        st.caption(tr("er_caption"))
+        mermaid(build_mermaid_diagram(shown, ctx["profile"]), height=900)
     with st.expander(tr("rationale")):
         st.write(shown.rationale or "–")
         for line in shown.assumptions + shown.unresolved_questions:
@@ -622,7 +632,7 @@ def mermaid(code: str, height: int) -> None:
           mermaid.initialize({{ startOnLoad: true, securityLevel: "loose", theme: "neutral",
                                 themeVariables: {{ fontSize: "13px" }},
                                 flowchart: {{ htmlLabels: true, useMaxWidth: false, nodeSpacing: 14, rankSpacing: 140 }},
-                                er: {{ useMaxWidth: true }} }});
+                                er: {{ useMaxWidth: false }} }});
         </script>
         """,
         height=height,

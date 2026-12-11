@@ -2,36 +2,73 @@
 
 from __future__ import annotations
 
-from dw_ai.models import ModelPlan
+from dw_ai.models import DatasetProfile, ModelPlan
 
 
-def build_mermaid_diagram(plan: ModelPlan) -> str:
-    """Render a Mermaid ER diagram that mirrors the generated dimensional model."""
+def build_mermaid_diagram(plan: ModelPlan, profile: DatasetProfile | None = None) -> str:
+    """Render a Mermaid ER diagram with the same keys and columns as the generated dbt models.
+
+    v0.2.0: the diagram mirrors the SQL. Facts carry the surrogate keys of their
+    dimensions (``product_key``), one ``<role>_key`` per date role and the degenerate
+    dimensions; dimensions expose their business key as ``natural_key``; and each
+    relationship is labelled with the fact column that implements it.
+    """
+    # Imported here: dbt_generator imports this module.
+    from dw_ai.dbt_generator import _castable_date_columns, _fact_dimension_joins, _is_date_dimension
+
     lines = ["erDiagram"]
     for dimension in plan.dimensions:
+        if _is_date_dimension(dimension):
+            continue
         lines.append(f"    {dimension.name} {{")
         lines.append(f"        string {dimension.surrogate_key} PK")
         if dimension.natural_key:
-            lines.append(f"        string {dimension.natural_key} UK")
+            lines.append(f'        string natural_key UK "{dimension.natural_key}"')
         for column in dimension.columns:
             if column not in {dimension.surrogate_key, dimension.natural_key}:
                 lines.append(f"        string {column}")
         lines.append("    }")
 
+    fact_roles = {
+        fact.name: (_castable_date_columns(fact, profile) if profile else list(dict.fromkeys(fact.date_columns)))
+        for fact in plan.facts
+    }
+    if plan.date_dimension and any(fact_roles.values()):
+        lines.extend(
+            [
+                "    dim_date {",
+                "        int date_key PK",
+                "        date date_day UK",
+                "        int year",
+                "        int quarter",
+                "        int month",
+                "        string month_name",
+                "        int day_of_month",
+                "        int day_of_week",
+                "    }",
+            ]
+        )
+
     for fact in plan.facts:
+        joins = _fact_dimension_joins(fact, plan)
+        roles = fact_roles[fact.name] if plan.date_dimension else []
         lines.append(f"    {fact.name} {{")
         lines.append("        string fact_row_key PK")
-        for dimension in fact.dimensions:
-            lines.append(f"        string {dimension.source_column} FK")
-        for date_column in fact.date_columns:
-            lines.append(f"        date {date_column}")
+        for join in joins:
+            lines.append(f'        string {join.output_key} FK "{join.source_column}"')
+        for role in roles:
+            lines.append(f"        int {role}_key FK")
+        for role in roles:
+            lines.append(f"        date {role}")
         for measure in fact.measures:
             lines.append(f"        number {measure}")
+        for degenerate in fact.degenerate_dimensions:
+            lines.append(f'        string {degenerate} "degenerate"')
         lines.append("    }")
-        for dimension_name in sorted({dimension.dimension for dimension in fact.dimensions}):
-            lines.append(f"    {dimension_name} ||--o{{ {fact.name} : contextualizes")
-        if plan.date_dimension and fact.date_columns:
-            lines.append(f"    dim_date ||--o{{ {fact.name} : dates")
+        for join in joins:
+            lines.append(f'    {join.dimension.name} ||--o{{ {fact.name} : "{join.output_key}"')
+        for role in roles:
+            lines.append(f'    dim_date ||--o{{ {fact.name} : "{role}_key"')
     return "\n".join(lines) + "\n"
 
 

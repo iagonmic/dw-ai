@@ -123,6 +123,9 @@ def list_provider_models(config: AIProviderConfig) -> list[str]:
     return model_ids
 
 
+NO_KEY_ERROR = "No API key was provided."
+
+
 SYSTEM_PROMPT_BASE = (
     "You are a senior analytics engineer. Generate a Kimball dimensional model plan. "
     "Return only JSON matching the provided schema keys. Prefer conservative joins and "
@@ -258,7 +261,7 @@ def generate_model_plan(
         _mark_deterministic(fallback)
         return fallback
     if not api_key:
-        _mark_deterministic(fallback, "No API key was provided.", config)
+        _mark_deterministic(fallback, NO_KEY_ERROR, config)
         return fallback
 
     try:

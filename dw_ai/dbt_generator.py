@@ -37,7 +37,7 @@ def generate_dbt_project(plan: ModelPlan, profile: DatasetProfile, registry: Sou
     for fact in plan.facts:
         files[f"models/marts/{fact.name}.sql"] = _fact_sql(fact, plan, profile)
 
-    diagram = build_mermaid_diagram(plan)
+    diagram = build_mermaid_diagram(plan, profile)
     compact_diagram = build_compact_mermaid_diagram(plan)
     files["diagram.mmd"] = diagram
     files["diagram_compact.mmd"] = compact_diagram

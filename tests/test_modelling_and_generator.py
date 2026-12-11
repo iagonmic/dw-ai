@@ -68,3 +68,24 @@ def test_weak_relationships_record_assumption(tmp_path: Path) -> None:
     assert plan.facts
     assert any("No reliable relationships" in assumption for assumption in plan.assumptions)
     assert any(dimension.name == "dim_region" for dimension in plan.dimensions)
+
+
+def test_er_diagram_keys_match_generated_fact_sql() -> None:
+    """Every key the ER diagram draws on a fact is a column the fact SQL really selects."""
+    import re
+
+    paths = sorted(Path("test_data/easy_retail").glob("*.csv"))
+    conn, registry = ingest_files(paths)
+    profile = profile_duckdb(conn, registry)
+    plan = deterministic_model_plan(profile)
+    _, artifact = build_artifact_zip(plan, profile, registry)
+
+    blocks = dict(re.findall(r"\n    (\w+) \{\n(.*?)\n    \}", artifact.diagram, flags=re.S))
+    for fact in plan.facts:
+        sql = artifact.files[f"models/marts/{fact.name}.sql"]
+        keys = re.findall(r"^\s+\w+ (\w+) (?:PK|FK)", blocks[fact.name], flags=re.M)
+        assert keys, fact.name
+        for key in keys:
+            assert f" as {key}" in sql, (fact.name, key)
+        for label in re.findall(rf'\|\|--o\{{ {fact.name} : "(\w+)"', artifact.diagram):
+            assert label in keys, (fact.name, label)
