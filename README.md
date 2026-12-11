@@ -76,7 +76,7 @@ uv run --frozen --extra dev python -m pytest -p no:cacheprovider -q
 For version `0.2.0`, the expected result is:
 
 ```text
-26 passed
+27 passed
 ```
 
 Execution time depends on the machine.

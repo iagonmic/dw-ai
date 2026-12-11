@@ -40,6 +40,7 @@ from dw_ai.modelling import deterministic_model_plan
 from dw_ai.models import DatasetProfile, ModelPlan
 from dw_ai.profiling import profile_duckdb
 from dw_ai.validation import blocking_plan_errors, is_date_dimension, plan_checks
+from evaluation.scoring import load_reference, score_plan
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "evaluation" / "results"
@@ -170,6 +171,30 @@ TEXT = {
     "added": ("Acrescentou", "Added"),
     "removed": ("Tirou", "Removed"),
     "rules": ("Regras", "Rules"),
+    "metric_help": {
+        "facts": ("Tabelas de eventos ou transações que viram fatos.", "Event or transaction tables that become facts."),
+        "dimensions": ("Dimensões propostas, inclusive as derivadas de colunas de texto.", "Proposed dimensions, including those derived from text columns."),
+        "measures": ("Colunas numéricas tratadas como medidas dos fatos.", "Numeric columns treated as fact measures."),
+        "links": ("Ligações entre cada fato e suas dimensões.", "Links between each fact and its dimensions."),
+        "dates": ("Colunas de data ligadas à dimensão de data (data do pedido, de envio...).", "Date columns linked to the date dimension (order date, ship date...)."),
+        "degenerate": ("Identificadores mantidos no fato sem dimensão própria, como o número do pedido.", "Identifiers kept in the fact without a dimension of their own, such as the order number."),
+    },
+    "metric_neutral": (
+        "Ter mais ou menos não é melhor nem pior por si só: o que importa é acertar o que um especialista modelaria.",
+        "More or fewer is neither better nor worse in itself: what matters is matching what an expert would model.",
+    ),
+    "metric_scored": (
+        "F1 contra o gabarito do cenário: regras {rules}, este plano {plan}. Quantidade nas regras: {count}.",
+        "F1 against the scenario answer key: rules {rules}, this plan {plan}. Count in the rules: {count}.",
+    ),
+    "metrics_caption_scored": (
+        "Abaixo de cada número, a variação do F1 contra o gabarito do cenário em relação às regras: verde melhorou, vermelho piorou. F1 médio: regras {rules}, este plano {plan}.",
+        "Below each number, the change in F1 against the scenario answer key relative to the rules: green improved, red got worse. Mean F1: rules {rules}, this plan {plan}.",
+    ),
+    "metrics_caption_neutral": (
+        "Abaixo de cada número, a diferença de quantidade em relação às regras. Sem gabarito para estes dados, não dá para dizer se a mudança melhorou ou piorou.",
+        "Below each number, the difference in count relative to the rules. With no answer key for this data, there is no telling whether the change helped.",
+    ),
     "ai": ("IA", "AI"),
     "guard_errors": ("Erros que quebrariam o projeto", "Errors that would break the project"),
     "view_plan": ("Ver o plano", "Show plan"),
@@ -533,7 +558,20 @@ def build_model(ctx: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
         "guidance": guidance,
         "zip": zip_bytes,
         "bundle": bundle,
+        "scores": score_against_reference(ctx["scenario"], rules, final),
     }
+
+
+SCORE_KEYS = {"facts": "fatos", "dimensions": "dimensoes", "measures": "medidas", "links": "ligacoes", "dates": "datas", "degenerate": "degeneradas"}
+
+
+def score_against_reference(scenario: str | None, rules: ModelPlan, final: ModelPlan) -> dict[str, Any] | None:
+    """Score the rules and the final plan against the demo scenario's answer key, as in the evaluation."""
+    path = ROOT / "evaluation" / "reference" / f"{scenario}.yaml"
+    if not scenario or not path.exists():
+        return None
+    reference = load_reference(path)
+    return {"rules": score_plan(rules, reference), "final": score_plan(final, reference)}
 
 
 def plan_items(plan: ModelPlan) -> dict[str, set[str]]:
@@ -620,12 +658,27 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
 
     final = result["final"]
     items = plan_items(final)
+    rule_items = plan_items(result["rules"])
+    scores = result.get("scores") if proposal and final is proposal else None
     cols = st.columns(6)
     for col, key in zip(cols, ("facts", "dimensions", "measures", "links", "dates", "degenerate")):
-        delta = None
-        if proposal and final is proposal:
-            delta = len(items[key]) - len(plan_items(result["rules"])[key])
-        col.metric(tr(key), len(items[key]), delta=f"{delta:+d} vs. {tr('rules').lower()}" if delta else None, delta_color="off")
+        help_text = label(TEXT["metric_help"][key])
+        delta, color = None, "off"
+        if scores:
+            before, after = scores["rules"][SCORE_KEYS[key]]["f1"], scores["final"][SCORE_KEYS[key]]["f1"]
+            diff = round(after - before, 2)
+            delta = f"{'+' if diff > 0 else ''}{num(diff)} F1" if diff else None
+            color = "normal"
+            help_text += " " + tr("metric_scored").format(rules=num(before), plan=num(after), count=len(rule_items[key]))
+        elif proposal and final is proposal:
+            count = len(items[key]) - len(rule_items[key])
+            delta = f"{count:+d} vs. {tr('rules').lower()}" if count else None
+            help_text += " " + tr("metric_neutral")
+        col.metric(tr(key), len(items[key]), delta=delta, delta_color=color, help=help_text)
+    if scores:
+        st.caption(tr("metrics_caption_scored").format(rules=num(scores["rules"]["f1_medio"]), plan=num(scores["final"]["f1_medio"])))
+    elif proposal and final is proposal:
+        st.caption(tr("metrics_caption_neutral"))
 
     if proposal:
         st.markdown(f"#### {tr('changes_title')}")

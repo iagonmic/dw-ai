@@ -36,6 +36,17 @@ def test_saved_answer_runs_end_to_end(scenario):
     assert any("10 de 15" in c.value for c in at.sidebar.caption)
 
 
+def test_metrics_compare_with_the_answer_key():
+    # Default: GPT-6 Luna, guided prompt, run 1 on retail. The evaluation scored it 0.78 (rules 0.78).
+    at = _app()
+    _click(at, "Gerar modelo dimensional")
+    assert not at.exception
+    assert any("verde melhorou" in c.value and "regras 0,78, este plano 0,78" in c.value for c in at.caption)
+    dims = next(m for m in at.metric if m.label == "Dimensões")
+    assert dims.delta == "-0,04 F1"  # rules 0.67, this answer 0.63 in resumo.csv
+    assert "gabarito" in dims.help
+
+
 def test_base_prompt_uses_the_base_answers():
     at = _app()
     next(r for r in at.radio if r.label == "Prompt").set_value("Base").run()
