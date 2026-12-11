@@ -54,13 +54,11 @@ SCENARIOS = {
 }
 
 # Saved answers of the evaluation (evaluation/results/<folder>/planos/<scenario>/ia_N.resposta.json).
-SAVED_ARMS = {
-    "GPT-6 Luna · prompt com orientações": "nous-gpt-6-luna",
-    "GPT-6 Luna · prompt base": "nous-gpt-6-luna-prompt-base",
-    "DeepSeek V4 Flash · prompt com orientações": "nous-deepseek-v4-flash",
-    "DeepSeek V4 Flash · prompt base": "nous-deepseek-v4-flash-prompt-base",
-    "Claude Opus 5.5 · prompt com orientações": "claude-opus-5-5",
-    "Claude Opus 5.5 · prompt base": "claude-opus-5-5-prompt-base",
+# Saved evaluation answers: model -> (folder with the guided prompt, folder with the base prompt).
+SAVED_MODELS = {
+    "GPT-6 Luna": ("nous-gpt-6-luna", "nous-gpt-6-luna-prompt-base"),
+    "DeepSeek V4 Flash": ("nous-deepseek-v4-flash", "nous-deepseek-v4-flash-prompt-base"),
+    "Claude Opus 5.5": ("claude-opus-5-5", "claude-opus-5-5-prompt-base"),
 }
 
 LIVE_PROVIDERS = {
@@ -97,7 +95,16 @@ TEXT = {
         "A IA recebe só metadados e amostras limitadas. O plano das regras é gerado antes e fica como reserva.",
         "The AI receives metadata and bounded samples only. The rule-based plan is built first and kept as fallback.",
     ),
-    "saved_arm": ("Modelo e prompt", "Model and prompt"),
+    "saved_arm": ("Modelo", "Model"),
+    "prompt_choice": ("Prompt", "Prompt"),
+    "prompt_options": (["Orientado (base + 5 orientações de Kimball)", "Base"], ["Guided (base + 5 Kimball rules)", "Base"]),
+    "prompt_stats": (
+        "Na avaliação, o orientado teve F1 médio de {guided} contra {base} do base e foi melhor em {wins} de {total} combinações de modelo e cenário. O efeito é pequeno e depende do caso: grande no Claude Opus 5.5 (varejo e universitário), negativo no GPT-6 Luna na saúde.",
+        "In the evaluation the guided prompt had a mean F1 of {guided} against {base} for the base prompt and won {wins} of {total} model and scenario combinations. The effect is small and case-dependent: large for Claude Opus 5.5 (retail and university), negative for GPT-6 Luna in healthcare.",
+    ),
+    "scenario_stats": ("Na avaliação, neste cenário (F1 médio de 5 execuções)", "In the evaluation, this scenario (mean F1 of 5 runs)"),
+    "rules_col": ("Regras", "Rules"),
+    "guided_col": ("Orientado", "Guided"),
     "saved_run": ("Execução", "Run"),
     "saved_help": (
         "Reaproveita uma das 150 respostas da avaliação, sem nova chamada. Disponível nos cinco cenários de demonstração.",
@@ -106,13 +113,12 @@ TEXT = {
     "provider": ("Provedor", "Provider"),
     "api_key": ("Chave de API (ou variável de ambiente)", "API key (or environment variable)"),
     "model": ("Modelo", "Model"),
-    "guidance": ("Orientações de Kimball no prompt", "Kimball guidance in the prompt"),
     "guard": ("Trava estrutural", "Structural guard"),
     "guard_help": (
         "Descarta o plano da IA que geraria um projeto dbt quebrado e volta para o plano das regras.",
         "Discards an AI plan that would generate a broken dbt project and returns to the rule-based plan.",
     ),
-    "source_title": ("1 · Escolha a fonte", "1 · Choose the source"),
+    "source_title": ("1. Escolha a fonte", "1. Choose the source"),
     "demo": ("Cenário de demonstração", "Demo scenario"),
     "upload": ("Ou envie seus arquivos", "Or upload your files"),
     "upload_help": ("CSV, TSV, XLSX, Parquet, JSON ou NDJSON.", "CSV, TSV, XLSX, Parquet, JSON or NDJSON."),
@@ -269,7 +275,8 @@ def sidebar() -> dict[str, Any]:
         options: dict[str, Any] = {"sample_rows": sample_rows, "mode": mode}
         if mode == 1:
             st.caption(tr("saved_help"))
-            options["arm"] = st.selectbox(tr("saved_arm"), list(SAVED_ARMS))
+            options["saved_model"] = st.selectbox(tr("saved_arm"), list(SAVED_MODELS))
+            options["guidance"] = prompt_choice()
             options["run"] = st.selectbox(tr("saved_run"), [1, 2, 3, 4, 5])
         elif mode == 2:
             provider = st.selectbox(tr("provider"), list(LIVE_PROVIDERS), format_func=lambda p: AIProviderConfig(provider=p).display_name)
@@ -278,13 +285,80 @@ def sidebar() -> dict[str, Any]:
             options["provider"] = provider
             options["model"] = st.selectbox(tr("model"), known) if known else st.text_input(tr("model"), value=default)
             options["api_key"] = st.text_input(tr("api_key"), type="password")
-            options["guidance"] = st.toggle(tr("guidance"), value=True)
+            options["guidance"] = prompt_choice()
         if mode:
             options["guard"] = st.toggle(tr("guard"), value=True, help=tr("guard_help"))
             st.caption(tr("ai_caption"))
         st.divider()
         st.caption(f"DW-AI v{__version__}")
     return options
+
+
+def num(value: float) -> str:
+    text = f"{value:.2f}"
+    return text.replace(".", ",") if st.session_state.get("lang", 0) == 0 else text
+
+
+def prompt_choice() -> bool:
+    """Base or guided prompt, with what the evaluation found about each. True = guided."""
+    choices = tr("prompt_options")
+    guided = st.radio(tr("prompt_choice"), choices, index=0) == choices[0]
+    stats = evaluation_stats()
+    if stats:
+        overall = stats["overall"]
+        st.caption(tr("prompt_stats").format(**{**overall, "guided": num(overall["guided"]), "base": num(overall["base"])}))
+    return guided
+
+
+@st.cache_data
+def evaluation_stats() -> dict[str, Any] | None:
+    """Mean F1 per model, prompt and scenario, from the saved evaluation (valid answers only)."""
+    import csv
+
+    per_cell: dict[tuple[str, str, str], float] = {}
+    rules: dict[str, float] = {}
+    for model, folders in SAVED_MODELS.items():
+        for prompt, folder in zip(("guided", "base"), folders):
+            path = RESULTS / folder / "resumo.csv"
+            if not path.exists():
+                return None
+            values: dict[str, list[float]] = {}
+            for row in csv.DictReader(path.open(encoding="utf-8")):
+                if row["execucao"] == "deterministico":
+                    rules[row["cenario"]] = float(row["f1_medio"])
+                elif row["ia_falhou"] in ("", "0", "False"):
+                    values.setdefault(row["cenario"], []).append(float(row["f1_medio"]))
+            for scenario, scores in values.items():
+                per_cell[(model, prompt, scenario)] = sum(scores) / len(scores)
+    pairs = [(per_cell[(m, "guided", s)], per_cell[(m, "base", s)]) for (m, p, s) in per_cell if p == "guided"]
+    mean = lambda xs: sum(xs) / len(xs)
+    return {
+        "cells": per_cell,
+        "rules": rules,
+        "overall": {
+            "guided": mean([g for g, _ in pairs]),
+            "base": mean([b for _, b in pairs]),
+            "wins": sum(g > b for g, b in pairs),
+            "total": len(pairs),
+        },
+    }
+
+
+def scenario_stats_table(scenario: str) -> None:
+    stats = evaluation_stats()
+    if not stats or scenario not in stats["rules"]:
+        return
+    cells = stats["cells"]
+    rows = [
+        {
+            tr("saved_arm"): model,
+            "Base": num(cells[(model, "base", scenario)]),
+            tr("guided_col"): num(cells[(model, "guided", scenario)]),
+        }
+        for model in SAVED_MODELS
+    ]
+    st.caption(f"{tr('scenario_stats')}. {tr('rules_col')}: {num(stats['rules'][scenario])}.")
+    st.dataframe(rows, hide_index=True, width=520)
 
 
 # --------------------------------------------------------------------------- step 1: source
@@ -380,7 +454,7 @@ def profile_tab(profile: DatasetProfile) -> None:
         st.info(tr("no_rel"))
 
     for table in profile.tables:
-        with st.expander(f"{table.name} · {table.row_count:,} ".replace(",", ".") + label(("linhas", "rows"))):
+        with st.expander(f"{table.name} ({table.row_count:,} ".replace(",", ".") + label(("linhas", "rows")) + ")"):
             st.dataframe(
                 [
                     {
@@ -411,9 +485,10 @@ def build_model(ctx: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
     guidance: bool | None = None
 
     if options["mode"] == 1 and ctx["scenario"]:
-        path = RESULTS / SAVED_ARMS[options["arm"]] / "planos" / ctx["scenario"] / f"ia_{options['run']}.resposta.json"
+        folder = SAVED_MODELS[options["saved_model"]][0 if options["guidance"] else 1]
+        path = RESULTS / folder / "planos" / ctx["scenario"] / f"ia_{options['run']}.resposta.json"
         saved = json.loads(path.read_text(encoding="utf-8"))
-        provider = "claude-cli" if "claude" in SAVED_ARMS[options["arm"]] else "nous"
+        provider = "claude-cli" if "claude" in folder else "nous"
         guidance = bool(saved.get("kimball_guidance"))
         config = AIProviderConfig(provider=provider, model=saved.get("model"), kimball_guidance=guidance)
         candidate = plan_from_content(saved["content"], profile, rules.model_copy(deep=True), config, saved, guard=False)
@@ -523,6 +598,8 @@ def changes_table(rules: ModelPlan, proposal: ModelPlan) -> list[dict[str, Any]]
 def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
     if options["mode"] == 1 and not ctx["scenario"]:
         st.info(label(("A resposta salva só existe para os cenários de demonstração.", "Saved answers exist only for the demo scenarios.")))
+    if options["mode"] and ctx["scenario"]:
+        scenario_stats_table(ctx["scenario"])
     if st.button(tr("generate"), type="primary"):
         with st.spinner(tr("generating")):
             st.session_state["result"] = build_model(ctx, options)
@@ -559,7 +636,7 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
         else:
             st.info(label(("A IA manteve o plano das regras.", "The AI kept the rule-based plan.")))
         if proposal.ai_prompt_tokens:
-            st.caption(f"{tr('tokens')}: {proposal.ai_prompt_tokens} + {proposal.ai_completion_tokens or 0} · {proposal.ai_response_id or ''}")
+            st.caption(f"{tr('tokens')}: {proposal.ai_prompt_tokens} + {proposal.ai_completion_tokens or 0}. ID: {proposal.ai_response_id or '-'}")
 
     if result.get("messages"):
         prompt_section(result["messages"], result["guidance"])
@@ -588,7 +665,7 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
 
 def prompt_section(messages: list[dict[str, str]], guidance: bool) -> None:
     kind = tr("prompt_guided") if guidance else tr("prompt_base")
-    with st.expander(f"{tr('prompt_title')} · {kind}"):
+    with st.expander(f"{tr('prompt_title')} ({kind})"):
         st.caption(tr("prompt_caption"))
         st.markdown(f"**{tr('prompt_system')}**")
         st.code(SYSTEM_PROMPT_BASE, language="text", wrap_lines=True)
@@ -603,7 +680,7 @@ def prompt_section(messages: list[dict[str, str]], guidance: bool) -> None:
 
 def fact_card(fact, plan: ModelPlan) -> None:
     with st.container(border=True):
-        st.markdown(f"**{fact.name}** · {tr('source')}: `{fact.source_table}`")
+        st.markdown(f"**{fact.name}** ({tr('source')}: `{fact.source_table}`)")
         st.caption(f"{tr('grain')}: {fact.grain}")
         if fact.measures:
             st.dataframe(

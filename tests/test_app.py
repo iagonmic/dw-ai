@@ -32,6 +32,17 @@ def test_saved_answer_runs_end_to_end(scenario):
     # The prompt the AI received is shown, with the rule-based plan inside the user message.
     assert any(e.label.startswith("Prompt enviado à IA") for e in at.expander)
     assert any('"fallback_plan"' in c.value for c in at.code)
+    # The prompt choice shows what the evaluation found (guided won 10 of 15 combinations).
+    assert any("10 de 15" in c.value for c in at.sidebar.caption)
+
+
+def test_base_prompt_uses_the_base_answers():
+    at = _app()
+    next(r for r in at.radio if r.label == "Prompt").set_value("Base").run()
+    _click(at, "Gerar modelo dimensional")
+    assert not at.exception
+    assert any(e.label == "Prompt enviado à IA (prompt base)" for e in at.expander)
+    assert not any("Kimball rules to apply" in c.value for c in at.code)
 
 
 def test_rules_only_mode_in_english():
