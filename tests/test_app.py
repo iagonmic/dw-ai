@@ -29,6 +29,9 @@ def test_saved_answer_runs_end_to_end(scenario):
     models = next(m for m in at.metric if m.label == "Modelos criados").value
     built, total = models.split("/")
     assert built == total
+    # The prompt the AI received is shown, with the rule-based plan inside the user message.
+    assert any(e.label.startswith("Prompt enviado à IA") for e in at.expander)
+    assert any('"fallback_plan"' in c.value for c in at.code)
 
 
 def test_rules_only_mode_in_english():
@@ -39,3 +42,4 @@ def test_rules_only_mode_in_english():
     _click(at, "Generate dimensional model")
     assert not at.exception
     assert any("Rule-based plan" in a.value for a in at.info)
+    assert not any(e.label.startswith("Prompt sent") for e in at.expander)  # AI off: no prompt

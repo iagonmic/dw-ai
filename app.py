@@ -31,7 +31,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from dw_ai import __version__
-from dw_ai.ai_agent import NO_KEY_ERROR, AIProviderConfig, generate_model_plan, plan_from_content
+from dw_ai.ai_agent import MODELLING_GUIDANCE, NO_KEY_ERROR, SYSTEM_PROMPT_BASE, AIProviderConfig, build_messages, generate_model_plan, plan_from_content
 from dw_ai.artifacts import build_artifact_zip
 from dw_ai.diagram import build_mermaid_diagram
 from dw_ai.execution import date_link_checks, execute_bundle
@@ -180,6 +180,16 @@ TEXT = {
     ),
     "rationale": ("Justificativa e premissas", "Rationale and assumptions"),
     "tokens": ("Tokens", "Tokens"),
+    "prompt_title": ("Prompt enviado à IA", "Prompt sent to the AI"),
+    "prompt_base": ("prompt base", "base prompt"),
+    "prompt_guided": ("prompt orientado", "guided prompt"),
+    "prompt_caption": (
+        "A mesma mensagem para os três modelos. O prompt orientado é o base acrescido das cinco orientações de Kimball (o bloco \"Kimball rules to apply\"). A mensagem do usuário leva o perfil compacto das fontes, o plano das regras (fallback_plan) e o formato da resposta.",
+        "The same message for all three models. The guided prompt is the base prompt plus the five Kimball rules (the \"Kimball rules to apply\" block). The user message carries the compact profile, the rule-based plan (fallback_plan) and the answer format.",
+    ),
+    "prompt_system": ("Mensagem de sistema (prompt base)", "System message (base prompt)"),
+    "prompt_guidance": ("Acrescentado no prompt orientado", "Added in the guided prompt"),
+    "prompt_user": ("Mensagem do usuário (JSON)", "User message (JSON)"),
     "plan_checks": ("Conferência do plano", "Plan checks"),
     "no_issues": ("Nenhum problema no plano.", "No issue in the plan."),
     "run": ("Executar o projeto dbt no DuckDB", "Run the dbt project in DuckDB"),
@@ -398,12 +408,14 @@ def build_model(ctx: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
     rules.generation_method = "deterministic"
     proposal: ModelPlan | None = None
     ai_error: str | None = None
+    guidance: bool | None = None
 
     if options["mode"] == 1 and ctx["scenario"]:
         path = RESULTS / SAVED_ARMS[options["arm"]] / "planos" / ctx["scenario"] / f"ia_{options['run']}.resposta.json"
         saved = json.loads(path.read_text(encoding="utf-8"))
         provider = "claude-cli" if "claude" in SAVED_ARMS[options["arm"]] else "nous"
-        config = AIProviderConfig(provider=provider, model=saved.get("model"), kimball_guidance=bool(saved.get("kimball_guidance")))
+        guidance = bool(saved.get("kimball_guidance"))
+        config = AIProviderConfig(provider=provider, model=saved.get("model"), kimball_guidance=guidance)
         candidate = plan_from_content(saved["content"], profile, rules.model_copy(deep=True), config, saved, guard=False)
     elif options["mode"] == 2:
         model = options["model"]
@@ -414,6 +426,7 @@ def build_model(ctx: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
             temperature=None if "gpt-6" in model else 0.1,
             kimball_guidance=options["guidance"],
         )
+        guidance = options["guidance"]
         candidate = generate_model_plan(profile, rules.model_copy(deep=True), True, config, guard=False)
     else:
         candidate = None
@@ -440,6 +453,9 @@ def build_model(ctx: dict[str, Any], options: dict[str, Any]) -> dict[str, Any]:
         "status": status,
         "errors": errors,
         "ai_error": ai_error,
+        # The exact messages the AI receives for this source (None when the AI is off).
+        "messages": build_messages(profile, rules, guidance) if guidance is not None else None,
+        "guidance": guidance,
         "zip": zip_bytes,
         "bundle": bundle,
     }
@@ -545,6 +561,9 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
         if proposal.ai_prompt_tokens:
             st.caption(f"{tr('tokens')}: {proposal.ai_prompt_tokens} + {proposal.ai_completion_tokens or 0} · {proposal.ai_response_id or ''}")
 
+    if result.get("messages"):
+        prompt_section(result["messages"], result["guidance"])
+
     choices = {tr("plan_final"): final, tr("plan_rules"): result["rules"]}
     if proposal and proposal is not final:
         choices[tr("plan_ai")] = proposal
@@ -565,6 +584,21 @@ def model_tab(ctx: dict[str, Any], options: dict[str, Any]) -> None:
         st.write(shown.rationale or "–")
         for line in shown.assumptions + shown.unresolved_questions:
             st.markdown(f"- {line}")
+
+
+def prompt_section(messages: list[dict[str, str]], guidance: bool) -> None:
+    kind = tr("prompt_guided") if guidance else tr("prompt_base")
+    with st.expander(f"{tr('prompt_title')} · {kind}"):
+        st.caption(tr("prompt_caption"))
+        st.markdown(f"**{tr('prompt_system')}**")
+        st.code(SYSTEM_PROMPT_BASE, language="text", wrap_lines=True)
+        if guidance:
+            st.markdown(f"**{tr('prompt_guidance')}**")
+            st.code(MODELLING_GUIDANCE, language="text", wrap_lines=True)
+        # The two parts above are exactly what build_messages joins (checked here, not assumed).
+        assert messages[0]["content"] == SYSTEM_PROMPT_BASE + (" " + MODELLING_GUIDANCE if guidance else "")
+        st.markdown(f"**{tr('prompt_user')}**")
+        st.code(json.dumps(json.loads(messages[1]["content"]), indent=2, ensure_ascii=False), language="json", height=420)
 
 
 def fact_card(fact, plan: ModelPlan) -> None:
