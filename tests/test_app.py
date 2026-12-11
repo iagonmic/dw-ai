@@ -45,6 +45,11 @@ def test_metrics_compare_with_the_answer_key():
     dims = next(m for m in at.metric if m.label == "Dimensões")
     assert dims.delta == "-0,04 F1"  # rules 0.67, this answer 0.63 in resumo.csv
     assert "gabarito" in dims.help
+    # Item-by-item comparison with the answer key, right below the cards.
+    table = next(d for d in at.dataframe if "Gabarito" in d.value.columns).value
+    assert {"Regras", "Este plano"} <= set(table.columns)
+    assert ((table["Elemento"] == "Fatos") & (table["Item"] == "order_items")).any()
+    assert (table["Este plano"] == "sobrou").any() and (table["Regras"] == "faltou").any()
 
 
 def test_base_prompt_uses_the_base_answers():
